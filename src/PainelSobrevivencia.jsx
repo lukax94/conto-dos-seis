@@ -65,7 +65,16 @@ export default function PainelSobrevivencia({ ficha }) {
     })
   }
 
-  // --- ESTADO CRÍTICO (TESTE DE RESISTÊNCIA) ---
+  // --- ESTADO CRÍTICO (TESTE DE RESISTÊNCIA E AJUSTES MANUAIS) ---
+  async function aplicarSucessosManuais(quantidade) {
+    const novosSucessos = sucessos + quantidade
+    if (novosSucessos >= 3) {
+      await atualizar({ hp_atual: 1, estabilidade_sucessos: 0, morte_falhas: 0 })
+    } else {
+      await atualizar({ estabilidade_sucessos: Math.max(0, novosSucessos) })
+    }
+  }
+
   async function rolarTesteMorte() {
     const penalidadeDesgaste = ficha.desgaste >= 4 ? -2 : 0
     const metadeExata = ficha.resistencia / 2 + penalidadeDesgaste
@@ -106,15 +115,11 @@ export default function PainelSobrevivencia({ ficha }) {
 
     // Atualiza marcas automaticamente
     if (passou) {
-      const novosSucessos = sucessos + 1
-      if (novosSucessos >= 3) {
-        // Estabilizou com 1 PV e zera marcas
-        await atualizar({ hp_atual: 1, estabilidade_sucessos: 0, morte_falhas: 0 })
-      } else {
-        await atualizar({ estabilidade_sucessos: novosSucessos })
-      }
+      const incrementos = resultado === 'CRITICO' ? 2 : 1
+      await aplicarSucessosManuais(incrementos)
     } else {
-      await atualizar({ morte_falhas: Math.min(3, falhas + 1) })
+      const incrementos = resultado === 'ERRO_CRITICO' ? 2 : 1
+      await atualizar({ morte_falhas: Math.min(3, falhas + incrementos) })
     }
   }
 
@@ -196,18 +201,35 @@ export default function PainelSobrevivencia({ ficha }) {
               >
                 <Dices className="w-4 h-4" /> Rolar Resistência (≤ {ficha.resistencia / 2})
               </button>
+
+              {/* Controles manuais de Sucesso (dado físico) */}
+              <button
+                onClick={() => aplicarSucessosManuais(1)}
+                className="text-xs bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-800/60 text-emerald-300 px-3 py-2 rounded-lg font-medium"
+              >
+                +1 Acerto
+              </button>
+              <button
+                onClick={() => aplicarSucessosManuais(2)}
+                className="text-xs bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-800/60 text-emerald-300 px-3 py-2 rounded-lg font-medium"
+              >
+                +2 Acertos (Crítico)
+              </button>
+
+              {/* Controles manuais de Falha (dado físico / dano) */}
               <button
                 onClick={() => atualizar({ morte_falhas: Math.min(3, falhas + 1) })}
                 className="text-xs bg-slate-800 hover:bg-red-900/70 text-red-300 px-3 py-2 rounded-lg"
               >
-                Sofreu Dano (+1 Falha)
+                +1 Falha
               </button>
               <button
                 onClick={() => atualizar({ morte_falhas: Math.min(3, falhas + 2) })}
                 className="text-xs bg-slate-800 hover:bg-red-900/70 text-red-300 px-3 py-2 rounded-lg"
               >
-                Dano Crítico (+2 Falhas)
+                Sofreu Dano/Erro Crítico (+2 Falhas)
               </button>
+
               <button
                 onClick={() => atualizar({ estabilidade_sucessos: 0, morte_falhas: 0 })}
                 className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-2 rounded-lg flex items-center gap-1"

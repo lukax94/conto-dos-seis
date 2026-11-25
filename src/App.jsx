@@ -3,7 +3,7 @@ import { supabase } from './supabaseClient'
 import {
   Dices, Heart, Sparkles, Shield, Plus, ArrowLeft,
   Flame, Eye, EyeOff, LogOut, ShieldCheck, Trash2,
-  ChevronDown, ChevronUp
+  ChevronDown, ChevronUp, Award
 } from 'lucide-react'
 import AssistenteCriacao from './AssistenteCriacao'
 import EscudoMestre from './EscudoMestre'
@@ -15,6 +15,9 @@ import TelaLogin from './TelaLogin'
 import PainelAdmin from './PainelAdmin'
 import PainelClasseLevelUp from './PainelClasseLevelUp'
 import InventarioFicha from './InventarioFicha'
+import AnotacoesFicha from './AnotacoesFicha'
+import AssistentePericia from './AssistentePericia'
+import AssistenteMagia from './AssistenteMagia'
 
 const ATRIBUTOS_TESTAVEIS = [
   { key: 'forca', label: 'Força' },
@@ -39,6 +42,8 @@ export default function App() {
   const [novoNome, setNovoNome] = useState('')
   const [novoTipo, setNovoTipo] = useState('JOGADOR')
   const [mostrarAssistente, setMostrarAssistente] = useState(false)
+  const [abrirAssistentePericia, setAbrirAssistentePericia] = useState(false)
+  const [abrirAssistenteMagia, setAbrirAssistenteMagia] = useState(false)
   const [modoMestre, setModoMestre] = useState(false)
   const [abaAtiva, setAbaAtiva] = useState('ATRIBUTOS')
   const [feedAberto, setFeedAberto] = useState(true)
@@ -299,8 +304,8 @@ export default function App() {
                   setFichaAtiva(null)
                 }}
                 className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition ${modoMestre
-                    ? 'bg-amber-500 text-slate-950 border-amber-400'
-                    : 'bg-slate-800 text-amber-400 border-slate-700 hover:bg-slate-700'
+                  ? 'bg-amber-500 text-slate-950 border-amber-400'
+                  : 'bg-slate-800 text-amber-400 border-slate-700 hover:bg-slate-700'
                   }`}
               >
                 {modoMestre ? 'Sair do Escudo' : 'Escudo do Mestre'}
@@ -347,12 +352,35 @@ export default function App() {
           />
         ) : !fichaAtiva ? (
           <div className="space-y-6">
-            <button
-              onClick={() => setMostrarAssistente(true)}
-              className="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm"
-            >
-              <Plus className="w-4 h-4" /> Novo Personagem (Assistente 3d8)
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMostrarAssistente(true)}
+                className="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm"
+              >
+                <Plus className="w-4 h-4" /> Novo Personagem (Assistente 3d8)
+              </button>
+
+              {ehMestre && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setAbrirAssistentePericia(true)}
+                    className="w-full sm:w-auto bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 font-bold px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-2 text-xs sm:text-sm"
+                  >
+                    <Award className="w-4 h-4" /> Assistente de Perícia
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setAbrirAssistenteMagia(true)}
+                    className="w-full sm:w-auto bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 font-bold px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-2 text-xs sm:text-sm"
+                  >
+                    <Sparkles className="w-4 h-4" /> Assistente de Magia
+                  </button>
+                </>
+              )}
+            </div>
 
             <form onSubmit={criarFicha} className="bg-slate-900 p-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row gap-3">
               <input
@@ -531,7 +559,7 @@ export default function App() {
             <PainelSobrevivencia ficha={fichaAtiva} />
 
             {/* Barra de Abas da Ficha */}
-            <div className="grid grid-cols-5 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
               {[
                 { id: 'ATRIBUTOS', label: 'Atributos' },
                 { id: 'CLASSE', label: 'Classe' },
@@ -539,13 +567,14 @@ export default function App() {
                 { id: 'INVENTARIO', label: 'Inventário' },
                 { id: 'MAGIAS', label: 'Magias' },
                 { id: 'PERICIAS', label: 'Perícias' },
+                { id: 'ANOTACOES', label: 'Notas' }
               ].map((aba) => (
                 <button
                   key={aba.id}
                   onClick={() => setAbaAtiva(aba.id)}
                   className={`py-2 rounded-lg text-xs font-bold transition ${abaAtiva === aba.id
-                      ? 'bg-amber-500 text-slate-950'
-                      : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
                     }`}
                 >
                   {aba.label}
@@ -636,10 +665,40 @@ export default function App() {
                 aoAtualizarFicha={(campos) => setFichaAtiva((prev) => ({ ...prev, ...campos }))}
               />
             )}
-
+            {abaAtiva === 'ANOTACOES' && <AnotacoesFicha ficha={fichaAtiva} />}
             {abaAtiva === 'EQUIPAMENTOS' && <EquipamentosFicha ficha={fichaAtiva} />}
-            {abaAtiva === 'MAGIAS' && <GrimorioMagias ficha={fichaAtiva} />}
-            {abaAtiva === 'PERICIAS' && <PericiasFicha ficha={fichaAtiva} />}
+            {abaAtiva === 'MAGIAS' && (
+              <div className="space-y-3">
+                {ehMestre && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setAbrirAssistenteMagia(true)}
+                      className="text-xs bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5"
+                    >
+                      <Sparkles className="w-4 h-4" /> Assistente de Magia
+                    </button>
+                  </div>
+                )}
+                <GrimorioMagias ficha={fichaAtiva} />
+              </div>
+            )}
+            {abaAtiva === 'PERICIAS' && (
+              <div className="space-y-3">
+                {ehMestre && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setAbrirAssistentePericia(true)}
+                      className="text-xs bg-purple-500 hover:bg-purple-400 text-slate-950 font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5"
+                    >
+                      <Award className="w-4 h-4" /> Assistente de Perícia
+                    </button>
+                  </div>
+                )}
+                <PericiasFicha ficha={fichaAtiva} />
+              </div>
+            )}
             {abaAtiva === 'CLASSE' && <PainelClasseLevelUp ficha={fichaAtiva} />}
           </div>
         )}
@@ -687,9 +746,9 @@ export default function App() {
                       <div className="flex items-center gap-2">
                         <span className="text-base font-bold bg-slate-950 px-2.5 py-1 rounded border border-slate-700">{r.dado_rolado}</span>
                         <span className={`font-bold px-2 py-0.5 rounded ${r.resultado === 'CRITICO' ? 'bg-amber-500 text-slate-950' :
-                            r.resultado === 'SUCESSO' ? 'bg-emerald-500/20 text-emerald-400' :
-                              r.resultado === 'ERRO_CRITICO' ? 'bg-red-600 text-white' :
-                                'bg-rose-500/20 text-rose-400'
+                          r.resultado === 'SUCESSO' ? 'bg-emerald-500/20 text-emerald-400' :
+                            r.resultado === 'ERRO_CRITICO' ? 'bg-red-600 text-white' :
+                              'bg-rose-500/20 text-rose-400'
                           }`}>
                           {r.resultado.replace('_', ' ')}
                         </span>
@@ -708,6 +767,28 @@ export default function App() {
             aoFechar={() => setMostrarAssistente(false)}
             aoSalvar={() => {
               setMostrarAssistente(false)
+              buscarFichas()
+            }}
+          />
+        )}
+
+        {ehMestre && abrirAssistentePericia && (
+          <AssistentePericia
+            ficha={fichaAtiva}
+            aoFechar={() => setAbrirAssistentePericia(false)}
+            aoSalvar={() => {
+              setAbrirAssistentePericia(false)
+              buscarFichas()
+            }}
+          />
+        )}
+
+        {ehMestre && abrirAssistenteMagia && (
+          <AssistenteMagia
+            ficha={fichaAtiva}
+            aoFechar={() => setAbrirAssistenteMagia(false)}
+            aoSalvar={() => {
+              setAbrirAssistenteMagia(false)
               buscarFichas()
             }}
           />
