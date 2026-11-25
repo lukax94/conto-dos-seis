@@ -14,6 +14,7 @@ import PericiasFicha from './PericiasFicha'
 import TelaLogin from './TelaLogin'
 import PainelAdmin from './PainelAdmin'
 import PainelClasseLevelUp from './PainelClasseLevelUp'
+import InventarioFicha from './InventarioFicha'
 
 const ATRIBUTOS_TESTAVEIS = [
   { key: 'forca', label: 'Força' },
@@ -297,11 +298,10 @@ export default function App() {
                   setModoMestre(!modoMestre)
                   setFichaAtiva(null)
                 }}
-                className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition ${
-                  modoMestre
+                className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition ${modoMestre
                     ? 'bg-amber-500 text-slate-950 border-amber-400'
                     : 'bg-slate-800 text-amber-400 border-slate-700 hover:bg-slate-700'
-                }`}
+                  }`}
               >
                 {modoMestre ? 'Sair do Escudo' : 'Escudo do Mestre'}
               </button>
@@ -390,9 +390,8 @@ export default function App() {
                   <div
                     key={ficha.id}
                     onClick={() => setFichaAtiva(ficha)}
-                    className={`bg-slate-900 hover:bg-slate-800/80 border p-4 rounded-xl cursor-pointer transition ${
-                      ficha.oculta ? 'border-amber-500/40 opacity-80' : 'border-slate-800'
-                    }`}
+                    className={`bg-slate-900 hover:bg-slate-800/80 border p-4 rounded-xl cursor-pointer transition ${ficha.oculta ? 'border-amber-500/40 opacity-80' : 'border-slate-800'
+                      }`}
                   >
                     <div className="flex justify-between items-start gap-2">
                       <div>
@@ -537,17 +536,17 @@ export default function App() {
                 { id: 'ATRIBUTOS', label: 'Atributos' },
                 { id: 'CLASSE', label: 'Classe' },
                 { id: 'EQUIPAMENTOS', label: 'Equip.' },
+                { id: 'INVENTARIO', label: 'Inventário' },
                 { id: 'MAGIAS', label: 'Magias' },
                 { id: 'PERICIAS', label: 'Perícias' },
               ].map((aba) => (
                 <button
                   key={aba.id}
                   onClick={() => setAbaAtiva(aba.id)}
-                  className={`py-2 rounded-lg text-xs font-bold transition ${
-                    abaAtiva === aba.id
+                  className={`py-2 rounded-lg text-xs font-bold transition ${abaAtiva === aba.id
                       ? 'bg-amber-500 text-slate-950'
                       : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                  }`}
+                    }`}
                 >
                   {aba.label}
                 </button>
@@ -568,9 +567,8 @@ export default function App() {
                     <button
                       key={d.val}
                       onClick={() => setDificuldade(d.val)}
-                      className={`px-3 py-1.5 rounded-lg font-medium ${
-                        dificuldade === d.val ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'
-                      }`}
+                      className={`px-3 py-1.5 rounded-lg font-medium ${dificuldade === d.val ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'
+                        }`}
                     >
                       {d.label}
                     </button>
@@ -584,9 +582,8 @@ export default function App() {
                     return (
                       <div
                         key={key}
-                        className={`bg-slate-900 border rounded-xl p-3 flex flex-col items-center gap-2 ${
-                          fixo ? 'border-slate-700/80 bg-slate-900/60' : 'border-slate-800'
-                        }`}
+                        className={`bg-slate-900 border rounded-xl p-3 flex flex-col items-center gap-2 ${fixo ? 'border-slate-700/80 bg-slate-900/60' : 'border-slate-800'
+                          }`}
                       >
                         <span className="text-xs font-semibold text-slate-400">{label}</span>
 
@@ -632,6 +629,12 @@ export default function App() {
                   })}
                 </div>
               </div>
+            )}
+            {abaAtiva === 'INVENTARIO' && (
+              <InventarioFicha
+                ficha={fichaAtiva}
+                aoAtualizarFicha={(campos) => setFichaAtiva((prev) => ({ ...prev, ...campos }))}
+              />
             )}
 
             {abaAtiva === 'EQUIPAMENTOS' && <EquipamentosFicha ficha={fichaAtiva} />}
@@ -683,12 +686,11 @@ export default function App() {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-base font-bold bg-slate-950 px-2.5 py-1 rounded border border-slate-700">{r.dado_rolado}</span>
-                        <span className={`font-bold px-2 py-0.5 rounded ${
-                          r.resultado === 'CRITICO' ? 'bg-amber-500 text-slate-950' :
-                          r.resultado === 'SUCESSO' ? 'bg-emerald-500/20 text-emerald-400' :
-                          r.resultado === 'ERRO_CRITICO' ? 'bg-red-600 text-white' :
-                          'bg-rose-500/20 text-rose-400'
-                        }`}>
+                        <span className={`font-bold px-2 py-0.5 rounded ${r.resultado === 'CRITICO' ? 'bg-amber-500 text-slate-950' :
+                            r.resultado === 'SUCESSO' ? 'bg-emerald-500/20 text-emerald-400' :
+                              r.resultado === 'ERRO_CRITICO' ? 'bg-red-600 text-white' :
+                                'bg-rose-500/20 text-rose-400'
+                          }`}>
                           {r.resultado.replace('_', ' ')}
                         </span>
                       </div>
