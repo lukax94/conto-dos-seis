@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabaseClient'
 import {
   Dices, Heart, Sparkles, Shield, Plus, ArrowLeft,
   Flame, Eye, EyeOff, LogOut, ShieldCheck, Trash2,
-  ChevronDown, ChevronUp, Award
+  ChevronDown, ChevronUp, Award, Swords, X
 } from 'lucide-react'
 import AssistenteCriacao from './AssistenteCriacao'
 import EscudoMestre from './EscudoMestre'
+import FichaCriaturaDetalhes from './FichaCriaturaDetalhes'
 import PainelSobrevivencia from './PainelSobrevivencia'
 import GrimorioMagias from './GrimorioMagias'
 import EquipamentosFicha from './EquipamentosFicha'
@@ -34,10 +35,38 @@ const ATRIBUTOS_TESTAVEIS = [
   { key: 'carisma', label: 'Carisma' },
 ]
 
+function valorPadraoAtributo(ficha) {
+  return ficha?.tipo === 'CRIATURA' ? 9 : 8
+}
+
+function obterAtributoComPadrao(ficha, attrKey) {
+  const raw = ficha?.[attrKey]
+  if (raw === null || raw === undefined || raw === '') {
+    return valorPadraoAtributo(ficha)
+  }
+  const num = Number(raw)
+  return Number.isNaN(num) ? valorPadraoAtributo(ficha) : num
+}
+
+function estiloResultadoBadge(resultado) {
+  if (resultado === 'CRITICO') return 'bg-amber-500 text-slate-950'
+  if (resultado === 'SUCESSO') return 'bg-emerald-500/20 text-emerald-400'
+  if (resultado === 'ERRO_CRITICO') return 'bg-red-600 text-white'
+  return 'bg-rose-500/20 text-rose-400'
+}
+
+function estiloBannerDestaque(resultado) {
+  if (resultado === 'CRITICO') return 'bg-slate-900/95 border-amber-400 shadow-amber-500/20'
+  if (resultado === 'SUCESSO') return 'bg-slate-900/95 border-emerald-400 shadow-emerald-500/15'
+  if (resultado === 'ERRO_CRITICO') return 'bg-red-950/95 border-red-500 shadow-red-600/25'
+  return 'bg-slate-900/95 border-rose-500/80 shadow-rose-500/15'
+}
+
 export default function App() {
   const [fichas, setFichas] = useState([])
   const [fichaAtiva, setFichaAtiva] = useState(null)
   const [rolagens, setRolagens] = useState([])
+  const [rolagemDestaque, setRolagemDestaque] = useState(null)
   const [dificuldade, setDificuldade] = useState(0) // 0 = Comum, -2 = Difícil, -4 = Extrema
   const [novoNome, setNovoNome] = useState('')
   const [novoTipo, setNovoTipo] = useState('JOGADOR')
@@ -47,6 +76,13 @@ export default function App() {
   const [modoMestre, setModoMestre] = useState(false)
   const [abaAtiva, setAbaAtiva] = useState('ATRIBUTOS')
   const [feedAberto, setFeedAberto] = useState(true)
+  const [alertaCombate, setAlertaCombate] = useState(false)
+  const [iniciativaFisicaInput, setIniciativaFisicaInput] = useState('')
+  const [iniciativasRecebidas, setIniciativasRecebidas] = useState({})
+
+  const canalCombateRef = useRef(null)
+  const inicializouEscudoRef = useRef(false)
+  const timerDestaqueRef = useRef(null)
 
   // Autenticação e Permissões
   const [sessao, setSessao] = useState(null)
@@ -56,6 +92,26 @@ export default function App() {
 
   const ehMestre = perfil?.role === 'MESTRE' || perfil?.role === 'ADMIN'
   const ehAdmin = perfil?.role === 'ADMIN'
+
+  function exibirDestaqueRolagem(novaRolagem) {
+    if (!novaRolagem) return
+    setRolagemDestaque(novaRolagem)
+    if (timerDestaqueRef.current) {
+      clearTimeout(timerDestaqueRef.current)
+    }
+    timerDestaqueRef.current = setTimeout(() => {
+      setRolagemDestaque(null)
+      timerDestaqueRef.current = null
+    }, 5000)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (timerDestaqueRef.current) {
+        clearTimeout(timerDestaqueRef.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -78,7 +134,21 @@ export default function App() {
     return () => subscription.unsubscribe()
   }, [])
 
-  // Carrega fichas e ativa o Realtime
+  // Ativa o Escudo do Mestre por padrão no login quando o perfil for Mestre ou Admin
+  useEffect(() => {
+    if (!perfil) {
+      inicializouEscudoRef.current = false
+      return
+    }
+
+    const podeUsarEscudo = perfil.role === 'MESTRE' || perfil.role === 'ADMIN'
+    if (podeUsarEscudo && !inicializouEscudoRef.current) {
+      inicializouEscudoRef.current = true
+      setModoMestre(true)
+    }
+  }, [perfil])
+
+  // Carrega fichas e ativa o Realtime do banco
   useEffect(() => {
     buscarFichas()
     buscarRolagens()
@@ -90,6 +160,7 @@ export default function App() {
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rolagens' }, (payload) => {
         setRolagens((prev) => [payload.new, ...prev].slice(0, 15))
+        exibirDestaqueRolagem(payload.new)
       })
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'rolagens' }, () => {
         buscarRolagens()
@@ -97,6 +168,38 @@ export default function App() {
       .subscribe()
 
     return () => supabase.removeChannel(canal)
+  }, [])
+
+  // Canal centralizado de combate para início, encerramento e iniciativas
+  useEffect(() => {
+    const canal = supabase
+      .channel('combate-iniciativa', {
+        config: { broadcast: { self: true } },
+      })
+      .on('broadcast', { event: 'COMBATE_INICIADO' }, () => {
+        setAlertaCombate(true)
+      })
+      .on('broadcast', { event: 'COMBATE_ENCERRADO' }, () => {
+        setAlertaCombate(false)
+      })
+      .on('broadcast', { event: 'INICIATIVA_ENVIADA' }, ({ payload }) => {
+        if (!payload?.fichaId || payload.iniciativa === undefined || payload.iniciativa === null) return
+        const valor = Number(payload.iniciativa)
+        if (Number.isNaN(valor)) return
+
+        setIniciativasRecebidas((prev) => ({
+          ...prev,
+          [payload.fichaId]: valor,
+        }))
+      })
+      .subscribe()
+
+    canalCombateRef.current = canal
+
+    return () => {
+      supabase.removeChannel(canal)
+      canalCombateRef.current = null
+    }
   }, [])
 
   // Mantém fichaAtiva sempre sincronizada com a lista de fichas (Realtime / Descanso)
@@ -120,6 +223,98 @@ export default function App() {
   async function buscarRolagens() {
     const { data } = await supabase.from('rolagens').select('*').order('created_at', { ascending: false }).limit(15)
     if (data) setRolagens(data)
+  }
+
+  async function dispararInicioCombate() {
+    setIniciativasRecebidas({})
+
+    if (canalCombateRef.current) {
+      await canalCombateRef.current.send({
+        type: 'broadcast',
+        event: 'COMBATE_INICIADO',
+        payload: { mensagem: 'Combate iniciado! Jogadores, rolem sua iniciativa (1d10)!' },
+      })
+    }
+
+    await supabase.from('rolagens').insert([
+      {
+        ficha_id: null,
+        personagem_nome: 'Mestre',
+        tipo_teste: 'Início de Combate',
+        dado_rolado: 0,
+        alvo: null,
+        resultado: 'SUCESSO',
+        detalhes: 'Combate iniciado! Jogadores: rolem ou insiram o dado físico de iniciativa (1d10).',
+      },
+    ])
+  }
+
+  async function dispararEncerramentoCombate() {
+    setAlertaCombate(false)
+    setIniciativasRecebidas({})
+
+    if (canalCombateRef.current) {
+      await canalCombateRef.current.send({
+        type: 'broadcast',
+        event: 'COMBATE_ENCERRADO',
+        payload: { mensagem: 'Combate encerrado.' },
+      })
+    }
+
+    await supabase.from('rolagens').insert([
+      {
+        ficha_id: null,
+        personagem_nome: 'Mestre',
+        tipo_teste: 'Fim de Combate',
+        dado_rolado: 0,
+        alvo: null,
+        resultado: 'SUCESSO',
+        detalhes: 'Combate encerrado. Iniciativas resetadas para o próximo combate.',
+      },
+    ])
+  }
+
+  async function enviarIniciativa(valor, fisica = false) {
+    if (!fichaAtiva) return
+    const num = Number(valor)
+    if (Number.isNaN(num)) {
+      alert('Informe um número válido de iniciativa.')
+      return
+    }
+
+    setIniciativasRecebidas((prev) => ({
+      ...prev,
+      [fichaAtiva.id]: num,
+    }))
+
+    if (canalCombateRef.current) {
+      await canalCombateRef.current.send({
+        type: 'broadcast',
+        event: 'INICIATIVA_ENVIADA',
+        payload: {
+          fichaId: fichaAtiva.id,
+          iniciativa: num,
+          fisica,
+        },
+      })
+    }
+
+    const percepcaoAtual = obterAtributoComPadrao(fichaAtiva, 'percepcao')
+
+    await supabase.from('rolagens').insert([
+      {
+        ficha_id: fichaAtiva.id,
+        personagem_nome: fichaAtiva.nome,
+        tipo_teste: fisica ? 'Iniciativa Física' : 'Iniciativa (1d10)',
+        dado_rolado: num,
+        alvo: null,
+        resultado: 'SUCESSO',
+        detalhes: `${fisica ? 'Dado físico' : 'Rolagem 1d10'}: ${num} (PER ${percepcaoAtual})`,
+      },
+    ])
+
+    setIniciativaFisicaInput('')
+    setAlertaCombate(false)
   }
 
   async function alternarOculta(e, ficha) {
@@ -170,13 +365,14 @@ export default function App() {
     if (!novoNome.trim()) return
 
     const tipoFinal = ehMestre ? novoTipo : 'JOGADOR'
+    const ocultaInicial = tipoFinal === 'CRIATURA' || tipoFinal === 'MINION'
 
     const { error } = await supabase
       .from('fichas')
       .insert([{
         nome: novoNome,
         tipo: tipoFinal,
-        oculta: tipoFinal === 'CRIATURA',
+        oculta: ocultaInicial,
         user_id: sessao.user.id,
       }])
 
@@ -198,9 +394,10 @@ export default function App() {
   async function atualizarAtributo(attrKey, valorDigitado) {
     if (!fichaAtiva) return
     const ehFixo = attrKey === 'vitalidade' || attrKey === 'mana'
+    const semLimiteMaximo = ehFixo || fichaAtiva.tipo === 'CRIATURA' || fichaAtiva.tipo === 'MINION'
     let valor = Math.max(1, Number(valorDigitado) || 1)
 
-    if (!ehFixo && fichaAtiva.tipo !== 'CRIATURA' && valor > 18) valor = 18
+    if (!semLimiteMaximo && valor > 18) valor = 18
 
     const campos = { [attrKey]: valor }
 
@@ -244,7 +441,7 @@ export default function App() {
 
   async function rolarAtributo(attrKey, attrLabel) {
     if (!fichaAtiva) return
-    const valorAttr = fichaAtiva[attrKey]
+    const valorAttr = obterAtributoComPadrao(fichaAtiva, attrKey)
     const penalidadeDesgaste = attrKey === 'resistencia' && fichaAtiva.desgaste >= 4 ? -2 : 0
     const metadeExata = valorAttr / 2 + dificuldade + penalidadeDesgaste
     const dado = Math.floor(Math.random() * 10) + 1
@@ -291,6 +488,9 @@ export default function App() {
   if (!sessao) {
     return <TelaLogin />
   }
+
+  const mostrarFeedMesa = Boolean(fichaAtiva) || (ehMestre && modoMestre)
+  const ehCriaturaAtiva = fichaAtiva?.tipo === 'CRIATURA'
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -344,11 +544,29 @@ export default function App() {
           )}
         </header>
 
+        {alertaCombate && (
+          <div className="mb-4 bg-orange-500/15 border border-orange-400 text-orange-200 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
+            <span>
+              <strong>Combate iniciado!</strong> Abra sua ficha e role sua iniciativa (1d10) ou informe seu dado físico.
+            </span>
+            <button
+              type="button"
+              onClick={() => setAlertaCombate(false)}
+              className="px-2.5 py-1 rounded bg-orange-500 text-slate-950 font-bold shrink-0"
+            >
+              OK
+            </button>
+          </div>
+        )}
+
         {/* TELA 1: ESCUDO DO MESTRE OU LISTA DE FICHAS */}
         {modoMestre && !fichaAtiva ? (
           <EscudoMestre
             fichas={fichas}
             aoAbrirFicha={(ficha) => setFichaAtiva(ficha)}
+            iniciativasRecebidas={iniciativasRecebidas}
+            onIniciarCombate={dispararInicioCombate}
+            onEncerrarCombate={dispararEncerramentoCombate}
           />
         ) : !fichaAtiva ? (
           <div className="space-y-6">
@@ -385,7 +603,7 @@ export default function App() {
             <form onSubmit={criarFicha} className="bg-slate-900 p-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row gap-3">
               <input
                 type="text"
-                placeholder={ehMestre ? 'Nome do Personagem, NPC ou Criatura...' : 'Nome do seu Personagem...'}
+                placeholder={ehMestre ? 'Nome do Personagem, NPC, Criatura ou Minion...' : 'Nome do seu Personagem...'}
                 value={novoNome}
                 onChange={(e) => setNovoNome(e.target.value)}
                 className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-400"
@@ -399,6 +617,7 @@ export default function App() {
                   <option value="JOGADOR">Jogador</option>
                   <option value="NPC">NPC</option>
                   <option value="CRIATURA">Criatura</option>
+                  <option value="MINION">Minion</option>
                 </select>
               )}
               <button type="submit" className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-4 py-2 rounded-lg flex items-center justify-center gap-1 text-sm">
@@ -469,6 +688,45 @@ export default function App() {
         ) : (
           /* TELA 2: FICHA ATIVA */
           <div className="space-y-6">
+            {fichaAtiva.tipo === 'JOGADOR' && (
+              <div className="bg-slate-900 border border-amber-500/30 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <Swords className="w-4 h-4 text-amber-400" />
+                  <span className="font-bold text-amber-300">Iniciativa do Jogador</span>
+                  <span className="text-slate-400">(PER {obterAtributoComPadrao(fichaAtiva, 'percepcao')})</span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => enviarIniciativa(Math.floor(Math.random() * 10) + 1, false)}
+                    className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1.5 rounded-lg flex items-center gap-1"
+                  >
+                    <Dices className="w-3.5 h-3.5" /> Rolar Iniciativa (1d10)
+                  </button>
+
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="number"
+                      min="1"
+                      max="10"
+                      placeholder="Dado físico"
+                      value={iniciativaFisicaInput}
+                      onChange={(e) => setIniciativaFisicaInput(e.target.value)}
+                      className="w-24 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-bold text-emerald-300 focus:border-emerald-400 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => enviarIniciativa(iniciativaFisicaInput, true)}
+                      className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-2.5 py-1.5 rounded-lg"
+                    >
+                      Enviar Físico
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Status Rápidos */}
             <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-4">
               <div className="flex flex-wrap justify-between items-center gap-2">
@@ -556,155 +814,171 @@ export default function App() {
               </div>
             </div>
 
-            <PainelSobrevivencia ficha={fichaAtiva} />
+            {!ehCriaturaAtiva && <PainelSobrevivencia ficha={fichaAtiva} />}
 
-            {/* Barra de Abas da Ficha */}
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
-              {[
-                { id: 'ATRIBUTOS', label: 'Atributos' },
-                { id: 'CLASSE', label: 'Classe' },
-                { id: 'EQUIPAMENTOS', label: 'Equip.' },
-                { id: 'INVENTARIO', label: 'Inventário' },
-                { id: 'MAGIAS', label: 'Magias' },
-                { id: 'PERICIAS', label: 'Perícias' },
-                { id: 'ANOTACOES', label: 'Notas' }
-              ].map((aba) => (
-                <button
-                  key={aba.id}
-                  onClick={() => setAbaAtiva(aba.id)}
-                  className={`py-2 rounded-lg text-xs font-bold transition ${abaAtiva === aba.id
-                    ? 'bg-amber-500 text-slate-950'
-                    : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                    }`}
-                >
-                  {aba.label}
-                </button>
-              ))}
-            </div>
+            {/* Atributos e Régua de Dificuldade */}
+            <div className="space-y-4">
+              {ehCriaturaAtiva && (
+                <p className="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
+                  Atributos não informados na ficha da criatura assumem <strong>9</strong> por padrão.
+                </p>
+              )}
 
-            {/* Conteúdo da Aba Selecionada */}
-            {abaAtiva === 'ATRIBUTOS' && (
-              <div className="space-y-4">
-                {/* Régua de Dificuldade */}
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="text-slate-400">Dificuldade do teste:</span>
-                  {[
-                    { label: 'Comum', val: 0 },
-                    { label: 'Difícil (-2)', val: -2 },
-                    { label: 'Extrema (-4)', val: -4 },
-                  ].map((d) => (
-                    <button
-                      key={d.val}
-                      onClick={() => setDificuldade(d.val)}
-                      className={`px-3 py-1.5 rounded-lg font-medium ${dificuldade === d.val ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'
+              {/* Régua de Dificuldade */}
+              <div className="flex items-center gap-2 text-xs flex-wrap">
+                <span className="text-slate-400">Dificuldade do teste:</span>
+                {[
+                  { label: 'Comum', val: 0 },
+                  { label: 'Difícil (-2)', val: -2 },
+                  { label: 'Extrema (-4)', val: -4 },
+                ].map((d) => (
+                  <button
+                    key={d.val}
+                    onClick={() => setDificuldade(d.val)}
+                    className={`px-3 py-1.5 rounded-lg font-medium ${dificuldade === d.val ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'
+                      }`}
+                  >
+                    {d.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Grade de Atributos com Input Manual */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                {ATRIBUTOS_TESTAVEIS.map(({ key, label, fixo }) => {
+                  const valor = obterAtributoComPadrao(fichaAtiva, key)
+                  return (
+                    <div
+                      key={key}
+                      className={`bg-slate-900 border rounded-xl p-3 flex flex-col items-center gap-2 ${fixo ? 'border-slate-700/80 bg-slate-900/60' : 'border-slate-800'
                         }`}
                     >
-                      {d.label}
+                      <span className="text-xs font-semibold text-slate-400">{label}</span>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => atualizarAtributo(key, valor - 1)}
+                          className="text-xs px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded font-bold"
+                        >
+                          -
+                        </button>
+                        <input
+                          key={`${key}-${valor}`}
+                          type="number"
+                          min="1"
+                          max={fixo || fichaAtiva.tipo === 'CRIATURA' || fichaAtiva.tipo === 'MINION' ? undefined : 18}
+                          defaultValue={valor}
+                          onBlur={(e) => atualizarAtributo(key, e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+                          className="w-14 bg-slate-950 border border-slate-700 rounded-lg py-1 text-center text-base font-bold text-slate-100 focus:border-amber-400 focus:outline-none"
+                        />
+                        <button
+                          onClick={() => atualizarAtributo(key, valor + 1)}
+                          className="text-xs px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded font-bold"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      {fixo ? (
+                        <span className="text-[11px] text-slate-400 font-medium">
+                          {key === 'vitalidade' ? `HP Máx: ${valor * 5}` : `PM Máx: ${valor * 5}`}
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => rolarAtributo(key, label)}
+                          className="w-full text-xs bg-amber-500/15 hover:bg-amber-500/30 text-amber-400 py-1.5 rounded-lg font-semibold"
+                        >
+                          Rolar (≤ {valor / 2})
+                        </button>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* DETALHES EXCLUSIVOS DE CRIATURA vs ABAS DE JOGADOR/NPC */}
+            {ehCriaturaAtiva ? (
+              <FichaCriaturaDetalhes
+                ficha={fichaAtiva}
+                onAtualizarDetalhes={(novosDetalhes) =>
+                  setFichaAtiva((prev) => ({ ...prev, detalhes_criatura: novosDetalhes }))
+                }
+              />
+            ) : (
+              <>
+                {/* Barra de Abas da Ficha */}
+                <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-6 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+                  {[
+                    { id: 'CLASSE', label: 'Classe' },
+                    { id: 'EQUIPAMENTOS', label: 'Equip.' },
+                    { id: 'INVENTARIO', label: 'Inventário' },
+                    { id: 'MAGIAS', label: 'Magias' },
+                    { id: 'PERICIAS', label: 'Perícias' },
+                    { id: 'ANOTACOES', label: 'Notas' }
+                  ].map((aba) => (
+                    <button
+                      key={aba.id}
+                      onClick={() => setAbaAtiva(aba.id)}
+                      className={`py-2 rounded-lg text-xs font-bold transition ${abaAtiva === aba.id
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                        }`}
+                    >
+                      {aba.label}
                     </button>
                   ))}
                 </div>
 
-                {/* Grade de Atributos com Input Manual */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                  {ATRIBUTOS_TESTAVEIS.map(({ key, label, fixo }) => {
-                    const valor = fichaAtiva[key] ?? 8
-                    return (
-                      <div
-                        key={key}
-                        className={`bg-slate-900 border rounded-xl p-3 flex flex-col items-center gap-2 ${fixo ? 'border-slate-700/80 bg-slate-900/60' : 'border-slate-800'
-                          }`}
-                      >
-                        <span className="text-xs font-semibold text-slate-400">{label}</span>
-
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            onClick={() => atualizarAtributo(key, valor - 1)}
-                            className="text-xs px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded font-bold"
-                          >
-                            -
-                          </button>
-                          <input
-                            key={`${key}-${valor}`}
-                            type="number"
-                            min="1"
-                            max={fixo || fichaAtiva.tipo === 'CRIATURA' ? undefined : 18}
-                            defaultValue={valor}
-                            onBlur={(e) => atualizarAtributo(key, e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
-                            className="w-14 bg-slate-950 border border-slate-700 rounded-lg py-1 text-center text-base font-bold text-slate-100 focus:border-amber-400 focus:outline-none"
-                          />
-                          <button
-                            onClick={() => atualizarAtributo(key, valor + 1)}
-                            className="text-xs px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded font-bold"
-                          >
-                            +
-                          </button>
-                        </div>
-
-                        {fixo ? (
-                          <span className="text-[11px] text-slate-400 font-medium">
-                            {key === 'vitalidade' ? `HP Máx: ${valor * 5}` : `PM Máx: ${valor * 5}`}
-                          </span>
-                        ) : (
-                          <button
-                            onClick={() => rolarAtributo(key, label)}
-                            className="w-full text-xs bg-amber-500/15 hover:bg-amber-500/30 text-amber-400 py-1.5 rounded-lg font-semibold"
-                          >
-                            Rolar (≤ {valor / 2})
-                          </button>
-                        )}
+                {abaAtiva === 'INVENTARIO' && (
+                  <InventarioFicha
+                    ficha={fichaAtiva}
+                    aoAtualizarFicha={(campos) => setFichaAtiva((prev) => ({ ...prev, ...campos }))}
+                  />
+                )}
+                {abaAtiva === 'ANOTACOES' && <AnotacoesFicha ficha={fichaAtiva} />}
+                {abaAtiva === 'EQUIPAMENTOS' && <EquipamentosFicha ficha={fichaAtiva} />}
+                {abaAtiva === 'MAGIAS' && (
+                  <div className="space-y-3">
+                    {ehMestre && (
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setAbrirAssistenteMagia(true)}
+                          className="text-xs bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5"
+                        >
+                          <Sparkles className="w-4 h-4" /> Assistente de Magia
+                        </button>
                       </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-            {abaAtiva === 'INVENTARIO' && (
-              <InventarioFicha
-                ficha={fichaAtiva}
-                aoAtualizarFicha={(campos) => setFichaAtiva((prev) => ({ ...prev, ...campos }))}
-              />
-            )}
-            {abaAtiva === 'ANOTACOES' && <AnotacoesFicha ficha={fichaAtiva} />}
-            {abaAtiva === 'EQUIPAMENTOS' && <EquipamentosFicha ficha={fichaAtiva} />}
-            {abaAtiva === 'MAGIAS' && (
-              <div className="space-y-3">
-                {ehMestre && (
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setAbrirAssistenteMagia(true)}
-                      className="text-xs bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5"
-                    >
-                      <Sparkles className="w-4 h-4" /> Assistente de Magia
-                    </button>
+                    )}
+                    <GrimorioMagias ficha={fichaAtiva} />
                   </div>
                 )}
-                <GrimorioMagias ficha={fichaAtiva} />
-              </div>
-            )}
-            {abaAtiva === 'PERICIAS' && (
-              <div className="space-y-3">
-                {ehMestre && (
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setAbrirAssistentePericia(true)}
-                      className="text-xs bg-purple-500 hover:bg-purple-400 text-slate-950 font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5"
-                    >
-                      <Award className="w-4 h-4" /> Assistente de Perícia
-                    </button>
+                {abaAtiva === 'PERICIAS' && (
+                  <div className="space-y-3">
+                    {ehMestre && (
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setAbrirAssistentePericia(true)}
+                          className="text-xs bg-purple-500 hover:bg-purple-400 text-slate-950 font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5"
+                        >
+                          <Award className="w-4 h-4" /> Assistente de Perícia
+                        </button>
+                      </div>
+                    )}
+                    <PericiasFicha ficha={fichaAtiva} />
                   </div>
                 )}
-                <PericiasFicha ficha={fichaAtiva} />
-              </div>
+                {abaAtiva === 'CLASSE' && <PainelClasseLevelUp ficha={fichaAtiva} />}
+              </>
             )}
-            {abaAtiva === 'CLASSE' && <PainelClasseLevelUp ficha={fichaAtiva} />}
           </div>
         )}
 
-        {/* HISTÓRICO DE ROLAGENS AO VIVO (APENAS NA FICHA ATIVA) */}
-        {fichaAtiva && (
+        {/* HISTÓRICO DE ROLAGENS AO VIVO (FICHA ATIVA OU ESCUDO DO MESTRE) */}
+        {mostrarFeedMesa && (
           <section className="mt-8 border-t border-slate-800 pt-5">
             <div
               onClick={() => setFeedAberto(!feedAberto)}
@@ -745,11 +1019,7 @@ export default function App() {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-base font-bold bg-slate-950 px-2.5 py-1 rounded border border-slate-700">{r.dado_rolado}</span>
-                        <span className={`font-bold px-2 py-0.5 rounded ${r.resultado === 'CRITICO' ? 'bg-amber-500 text-slate-950' :
-                          r.resultado === 'SUCESSO' ? 'bg-emerald-500/20 text-emerald-400' :
-                            r.resultado === 'ERRO_CRITICO' ? 'bg-red-600 text-white' :
-                              'bg-rose-500/20 text-rose-400'
-                          }`}>
+                        <span className={`font-bold px-2 py-0.5 rounded ${estiloResultadoBadge(r.resultado)}`}>
                           {r.resultado.replace('_', ' ')}
                         </span>
                       </div>
@@ -760,6 +1030,142 @@ export default function App() {
             )}
           </section>
         )}
+
+        {/* BANNER FLUTUANTE DE DESTAQUE PARA QUALQUER ROLAGEM / AÇÃO */}
+        {rolagemDestaque && (() => {
+          const tipoTesteStr = String(rolagemDestaque.tipo_teste || '')
+          const dadoStr = String(rolagemDestaque.dado_rolado ?? '')
+
+          const ehAcaoMagia =
+            tipoTesteStr.toLowerCase().startsWith('magia:') || /\bpm\b/i.test(dadoStr)
+          const ehAcaoDano =
+            tipoTesteStr.toLowerCase().startsWith('dano arma/item:') ||
+            tipoTesteStr.toLowerCase().startsWith('ataque:')
+
+          const ehCritico = !ehAcaoMagia && !ehAcaoDano && rolagemDestaque.resultado === 'CRITICO'
+          const ehErroCritico =
+            !ehAcaoMagia && !ehAcaoDano && rolagemDestaque.resultado === 'ERRO_CRITICO'
+          const temAnimacaoExtra = ehCritico || ehErroCritico
+
+          const estiloContainer = ehAcaoMagia
+            ? 'bg-slate-900/95 border-sky-400 shadow-sky-500/20'
+            : ehAcaoDano
+            ? 'bg-slate-900/95 border-amber-400/90 shadow-amber-500/20'
+            : estiloBannerDestaque(rolagemDestaque.resultado)
+
+          const tituloBanner = ehAcaoMagia
+            ? 'Magia Conjuração / PM na Mesa'
+            : ehAcaoDano
+            ? 'Dano Calculado na Mesa'
+            : ehCritico
+            ? 'Acerto Crítico na Mesa!'
+            : ehErroCritico
+            ? 'Erro Crítico na Mesa!'
+            : 'Nova Rolagem na Mesa'
+
+          const badgeTexto = ehAcaoMagia
+            ? 'CONSUMO PM'
+            : ehAcaoDano
+            ? 'DANO'
+            : String(rolagemDestaque.resultado || '').replace('_', ' ')
+
+          const badgeEstilo = ehAcaoMagia
+            ? 'bg-sky-500/20 text-sky-300 border border-sky-400/40'
+            : ehAcaoDano
+            ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+            : estiloResultadoBadge(rolagemDestaque.resultado)
+
+          return (
+            <div
+              key={
+                rolagemDestaque.id ??
+                `${rolagemDestaque.personagem_nome}-${rolagemDestaque.dado_rolado}-${rolagemDestaque.tipo_teste}`
+              }
+              className={`fixed bottom-4 right-4 z-50 max-w-sm w-[calc(100vw-2rem)] border-2 rounded-2xl p-3.5 shadow-2xl backdrop-blur-md transition-all duration-300 ${estiloContainer} ${
+                ehCritico ? 'ring-2 ring-amber-400/70 critico-pop' : ''
+              } ${ehErroCritico ? 'ring-2 ring-red-500/80 critico-shake' : ''}`}
+            >
+              <style>{`
+                @keyframes criticoPop {
+                  0% { transform: scale(0.92); }
+                  50% { transform: scale(1.04); }
+                  100% { transform: scale(1); }
+                }
+                @keyframes criticoShake {
+                  0%, 100% { transform: translateX(0); }
+                  20% { transform: translateX(-6px); }
+                  40% { transform: translateX(6px); }
+                  60% { transform: translateX(-4px); }
+                  80% { transform: translateX(4px); }
+                }
+                .critico-pop {
+                  animation: criticoPop 0.45s ease-out;
+                }
+                .critico-shake {
+                  animation: criticoShake 0.45s ease-in-out;
+                }
+              `}</style>
+
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider ${
+                        ehAcaoMagia
+                          ? 'text-sky-300'
+                          : ehErroCritico
+                          ? 'text-red-300 animate-pulse'
+                          : 'text-amber-300'
+                      }`}
+                    >
+                      {tituloBanner}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded ${badgeEstilo} ${
+                        temAnimacaoExtra ? 'animate-pulse' : ''
+                      }`}
+                    >
+                      {badgeTexto}
+                    </span>
+                  </div>
+                  <p className="text-sm font-bold text-slate-100">
+                    {rolagemDestaque.personagem_nome}{' '}
+                    <span className="font-normal text-slate-300">• {rolagemDestaque.tipo_teste}</span>
+                  </p>
+                  {rolagemDestaque.detalhes && (
+                    <p className="text-[11px] text-slate-300/90 leading-snug">
+                      {rolagemDestaque.detalhes}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-start gap-2 shrink-0">
+                  <span
+                    className={`text-lg font-black bg-slate-950/90 border border-slate-700 px-2.5 py-1 rounded-xl ${
+                      ehAcaoMagia
+                        ? 'text-sky-300 border-sky-500/50'
+                        : ehErroCritico
+                        ? 'text-red-400 border-red-500/60'
+                        : ehCritico
+                        ? 'text-amber-300 border-amber-400/60 animate-bounce'
+                        : 'text-amber-300'
+                    }`}
+                  >
+                    {rolagemDestaque.dado_rolado}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRolagemDestaque(null)}
+                    className="p-1 text-slate-400 hover:text-white rounded-lg"
+                    title="Fechar destaque"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )
+        })()}
 
         {mostrarAssistente && (
           <AssistenteCriacao

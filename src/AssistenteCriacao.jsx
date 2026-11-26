@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from './supabaseClient'
-import { Dices, X, Keyboard, Sparkles, Skull, RotateCcw } from 'lucide-react'
+import { Dices, X, Keyboard, Sparkles, Skull, RotateCcw, ArrowUpDown, Users } from 'lucide-react'
 
 const ATRIBUTOS = [
   { key: 'forca', label: 'Força' },
@@ -49,6 +49,22 @@ const VALORES_CRIATURA = {
   mana: 9, magia: 9, fe: 9, carisma: 9,
 }
 
+const VALORES_MINION = {
+  forca: 6, destreza: 6, habilidade: 6, vitalidade: 6,
+  resistencia: 6, inteligencia: 6, percepcao: 6, mira: 6,
+  mana: 6, magia: 6, fe: 6, carisma: 6,
+}
+
+function ordenarPool(pool, ordem) {
+  if (ordem === 'CRESCENTE') {
+    return [...pool].sort((a, b) => a.valor - b.valor || a.id - b.id)
+  }
+  if (ordem === 'DECRESCENTE') {
+    return [...pool].sort((a, b) => b.valor - a.valor || a.id - b.id)
+  }
+  return [...pool].sort((a, b) => a.id - b.id)
+}
+
 export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
   const [nome, setNome] = useState('')
   const [tipo, setTipo] = useState('JOGADOR')
@@ -59,13 +75,17 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
   // Estado do Modo Automático (Pool de 12 rolagens para distribuir)
   const [poolRolagens, setPoolRolagens] = useState([]) // [{ id, valor, usadoEm }]
   const [rolagemSelecionada, setRolagemSelecionada] = useState(null)
+  const [ordemRolagens, setOrdemRolagens] = useState('ALEATORIO') // 'ALEATORIO' | 'CRESCENTE' | 'DECRESCENTE'
 
-  // Estado do Modo Manual / Criatura
+  // Estado do Modo Manual / Criatura / Minion
   const [valoresManuais, setValoresManuais] = useState(VALORES_INICIAIS)
   const [salvando, setSalvando] = useState(false)
 
   const tipoFinal = ehMestre ? tipo : 'JOGADOR'
   const ehCriatura = tipoFinal === 'CRIATURA'
+  const ehMinion = tipoFinal === 'MINION'
+  const ehTipoEspecialSemFichaPadrao = ehCriatura || ehMinion
+  const poolExibido = ordenarPool(poolRolagens, ordemRolagens)
 
   // --- MODO AUTOMÁTICO (3d8 + DISTRIBUIÇÃO) ---
   function rolarPool3d8() {
@@ -76,6 +96,16 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
     }))
     setPoolRolagens(novas)
     setRolagemSelecionada(null)
+  }
+
+  function alternarOrdemRolagens() {
+    setOrdemRolagens((atual) =>
+      atual === 'ALEATORIO'
+        ? 'CRESCENTE'
+        : atual === 'CRESCENTE'
+        ? 'DECRESCENTE'
+        : 'ALEATORIO'
+    )
   }
 
   function atribuirDoPool(attrKey) {
@@ -101,7 +131,7 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
     return encontrado ? encontrado.valor : null
   }
 
-  // --- MODO MANUAL / CRIATURA ---
+  // --- MODO MANUAL / CRIATURA / MINION ---
   function alterarManual(key, valorTexto, fixo) {
     if (valorTexto === '') {
       setValoresManuais((prev) => ({ ...prev, [key]: '' }))
@@ -111,7 +141,7 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
     let num = parseInt(valorTexto, 10)
     if (Number.isNaN(num)) return
 
-    if (!ehCriatura && !fixo && num > 18) num = 18
+    if (!ehTipoEspecialSemFichaPadrao && !fixo && num > 18) num = 18
     if (num < 0) num = 0
 
     setValoresManuais((prev) => ({ ...prev, [key]: num }))
@@ -127,7 +157,7 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
       atributosFinais[key] = Number(valoresManuais[key]) || 0
     })
 
-    if (!ehCriatura && !modoManual) {
+    if (!ehTipoEspecialSemFichaPadrao && !modoManual) {
       const faltam = ATRIBUTOS.filter(({ key }) => valorNoPool(key) === null)
       if (faltam.length > 0) {
         return alert(`Distribua todas as 12 rolagens antes de salvar (faltam ${faltam.length}).`)
@@ -142,18 +172,21 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
     const hpMax = Math.max(1, (Number(atributosFinais.vitalidade) || 1) * 5)
     const pmMax = Math.max(0, (Number(atributosFinais.mana) || 0) * 5)
 
+    const racaFinal = ehCriatura ? 'Criatura' : ehMinion ? 'Minion' : raca
+    const classeFinal = ehCriatura ? 'Monstro' : ehMinion ? 'Grupo de Lacaios' : classe
+
     const novaFicha = {
       nome: nome.trim(),
       tipo: tipoFinal,
-      oculta: ehCriatura,
-      raca: ehCriatura ? 'Criatura' : raca,
-      classe: ehCriatura ? 'Monstro' : classe,
+      oculta: ehTipoEspecialSemFichaPadrao,
+      raca: racaFinal,
+      classe: classeFinal,
       nivel: 1,
       hp_max: hpMax,
       hp_atual: hpMax,
       pm_max: pmMax,
       pm_atual: pmMax,
-      sp_disponivel: ehCriatura ? 0 : 6,
+      sp_disponivel: ehTipoEspecialSemFichaPadrao ? 0 : 6,
       ...atributosFinais,
     }
 
@@ -168,6 +201,13 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
     aoSalvar()
   }
 
+  const labelOrdem =
+    ordemRolagens === 'ALEATORIO'
+      ? 'Aleatório'
+      : ordemRolagens === 'CRESCENTE'
+      ? 'Crescente'
+      : 'Decrescente'
+
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 z-50">
       <form
@@ -177,8 +217,18 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
         {/* Cabeçalho */}
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <h2 className="font-bold text-amber-400 flex items-center gap-2">
-            {ehCriatura ? <Skull className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
-            {ehCriatura ? 'Criar Criatura / Monstro' : 'Assistente de Criação'}
+            {ehCriatura ? (
+              <Skull className="w-5 h-5" />
+            ) : ehMinion ? (
+              <Users className="w-5 h-5" />
+            ) : (
+              <Sparkles className="w-5 h-5" />
+            )}
+            {ehCriatura
+              ? 'Criar Criatura / Monstro'
+              : ehMinion
+              ? 'Criar Modelo de Minion (Grupo)'
+              : 'Assistente de Criação'}
           </h2>
           <button type="button" onClick={aoFechar} className="text-slate-400 hover:text-white">
             <X className="w-5 h-5" />
@@ -192,7 +242,13 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
             <input
               type="text"
               required
-              placeholder={ehCriatura ? 'Ex: Goblin Guerreiro, Dragão...' : 'Nome do personagem...'}
+              placeholder={
+                ehCriatura
+                  ? 'Ex: Goblin Guerreiro, Dragão...'
+                  : ehMinion
+                  ? 'Ex: Cultista Fraco, Goblin Lacaio...'
+                  : 'Nome do personagem...'
+              }
               value={nome}
               onChange={(e) => setNome(e.target.value)}
               className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-amber-400 focus:outline-none"
@@ -209,6 +265,8 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
                   setTipo(novoTipo)
                   if (novoTipo === 'CRIATURA') {
                     setValoresManuais(VALORES_CRIATURA)
+                  } else if (novoTipo === 'MINION') {
+                    setValoresManuais(VALORES_MINION)
                   } else {
                     setValoresManuais(VALORES_INICIAIS)
                   }
@@ -218,13 +276,20 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
                 <option value="JOGADOR">Jogador</option>
                 <option value="NPC">NPC</option>
                 <option value="CRIATURA">Criatura / Monstro</option>
+                <option value="MINION">Minion (Grupo)</option>
               </select>
             </div>
           )}
         </div>
 
-        {/* Raça e Classe (Ocultos para Criaturas) */}
-        {!ehCriatura && (
+        {ehMinion && (
+          <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 text-xs text-amber-200">
+            <strong>Modo Grupo (Minion):</strong> Crie o modelo base uma única vez. No Escudo do Mestre, você poderá adicionar várias unidades desse mesmo grupo (ex.: 3x, 5x) e ajustar a quantidade restante durante o combate.
+          </div>
+        )}
+
+        {/* Raça e Classe (Ocultos para Criaturas e Minions) */}
+        {!ehTipoEspecialSemFichaPadrao && (
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-slate-400 block mb-1">Raça</label>
@@ -257,10 +322,14 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-              {ehCriatura ? 'Atributos Livres (Sem limites)' : 'Atributos'}
+              {ehCriatura
+                ? 'Atributos Livres (Sem limites)'
+                : ehMinion
+                ? 'Atributos por Unidade do Grupo'
+                : 'Atributos'}
             </span>
 
-            {!ehCriatura && (
+            {!ehTipoEspecialSemFichaPadrao && (
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -283,7 +352,7 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
           </div>
 
           {/* MODO AUTOMÁTICO (POOL DE 12 ROLAGENS 3d8 PARA DISTRIBUIR) */}
-          {!ehCriatura && !modoManual ? (
+          {!ehTipoEspecialSemFichaPadrao && !modoManual ? (
             <div className="space-y-3">
               <button
                 type="button"
@@ -297,11 +366,21 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
               {poolRolagens.length > 0 && (
                 <>
                   <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
-                    <p className="text-[11px] text-slate-400">
-                      1. Clique em um número abaixo e depois clique no atributo onde deseja colocá-lo:
-                    </p>
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <p className="text-[11px] text-slate-400">
+                        1. Clique em um número abaixo e depois clique no atributo onde deseja colocá-lo:
+                      </p>
+                      <button
+                        type="button"
+                        onClick={alternarOrdemRolagens}
+                        className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-300 font-semibold flex items-center gap-1 transition"
+                        title="Alternar ordenação: Aleatório, Crescente ou Decrescente"
+                      >
+                        <ArrowUpDown className="w-3 h-3" /> Ordem: {labelOrdem}
+                      </button>
+                    </div>
                     <div className="flex flex-wrap gap-1.5">
-                      {poolRolagens.map((item) => {
+                      {poolExibido.map((item) => {
                         const selecionado = rolagemSelecionada === item.id
                         const usado = item.usadoEm !== null
                         return (
@@ -369,15 +448,15 @@ export default function AssistenteCriacao({ ehMestre, aoFechar, aoSalvar }) {
               )}
             </div>
           ) : (
-            /* MODO MANUAL OU CRIATURA (DIGITAÇÃO DIRETA) */
+            /* MODO MANUAL OU CRIATURA / MINION (DIGITAÇÃO DIRETA) */
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {ATRIBUTOS.map(({ key, label, fixo }) => (
                 <div key={key} className="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex flex-col items-center gap-1">
                   <span className="text-[11px] text-slate-400 font-semibold">{label}</span>
                   <input
                     type="number"
-                    min={ehCriatura ? 0 : 1}
-                    max={ehCriatura || fixo ? undefined : 18}
+                    min={ehTipoEspecialSemFichaPadrao ? 0 : 1}
+                    max={ehTipoEspecialSemFichaPadrao || fixo ? undefined : 18}
                     value={valoresManuais[key]}
                     onChange={(e) => alterarManual(key, e.target.value, fixo)}
                     className="w-16 bg-slate-900 border border-slate-700 rounded-lg py-1 text-center font-bold text-slate-100 focus:border-amber-400 focus:outline-none"

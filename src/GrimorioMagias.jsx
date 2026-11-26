@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabaseClient'
-import { BookOpen, Sparkles, Plus, Trash2, Search, Zap, X } from 'lucide-react'
+import { BookOpen, Sparkles, Plus, Trash2, Search, Zap, X, ShieldAlert } from 'lucide-react'
 
 const CUSTO_POR_CIRCULO = { 0: 0, 1: 3, 2: 5, 3: 8, 4: 11, 5: 15 }
+
+function obterCustoMagia(magia, circuloUsado = null) {
+  if (circuloUsado !== null && circuloUsado !== undefined && circuloUsado in CUSTO_POR_CIRCULO) {
+    return Math.max(0, Number(CUSTO_POR_CIRCULO[circuloUsado]) || 0)
+  }
+  const direto = magia?.custo_pm ?? magia?.custoPm ?? magia?.custo ?? magia?.pm ?? 0
+  return Math.max(0, Number(direto) || 0)
+}
 
 export default function GrimorioMagias({ ficha }) {
   const [compendio, setCompendio] = useState([])
@@ -10,15 +18,18 @@ export default function GrimorioMagias({ ficha }) {
   const [busca, setBusca] = useState('')
   const [filtroTipo, setFiltroTipo] = useState('TODOS')
   const [filtroCirculo, setFiltroCirculo] = useState('TODOS')
+
   if (!ficha) return null
 
   const magiasDaFicha = Array.isArray(ficha.magias) ? ficha.magias : []
+  const pmAtual = Math.max(0, Number(ficha.pm_atual) || 0)
+  const pmMax = ficha.pm_max ?? pmAtual
 
   useEffect(() => {
     if (abertoCompendio && compendio.length === 0) {
       buscarCompendio()
     }
-  }, [abertoCompendio])
+  }, [abertoCompendio, compendio.length])
 
   async function buscarCompendio() {
     const { data } = await supabase
@@ -29,58 +40,37 @@ export default function GrimorioMagias({ ficha }) {
     if (data) setCompendio(data)
   }
 
+  async function atualizarFicha(campos) {
+    const { error } = await supabase.from('fichas').update(campos).eq('id', ficha.id)
+    if (error) {
+      console.error('Erro ao atualizar ficha:', error)
+      alert('Erro ao atualizar ficha: ' + error.message)
+      return false
+    }
+    return true
+  }
+
   async function adicionarMagia(magia) {
     if (magiasDaFicha.some((m) => m.id === magia.id)) return
     const novas = [...magiasDaFicha, magia]
-    await supabase.from('fichas').update({ magias: novas }).eq('id', ficha.id)
+    await atualizarFicha({ magias: novas })
   }
 
   async function removerMagia(magiaId) {
     const novas = magiasDaFicha.filter((m) => m.id !== magiaId)
-    await supabase.from('fichas').update({ magias: novas }).eq('id', ficha.id)
+    await atualizarFicha({ magias: novas })
   }
 
   async function conjurarMagia(magia, circuloUsado) {
-    const custo = CUSTO_POR_CIRCULO[circuloUsado] ?? magia.custo_pm
-    if (ficha.pm_atual < custo) {
-      alert(`Mana insuficiente! Precisa de ${custo} PM e você tem ${ficha.pm_atual} PM.`)
-      return
-    }
-    async function conjurarManual(magia) {
-    const custoTexto = window.prompt(
-      `Conjurar "${magia.nome}" (Manual).\nQuantos PM deseja gastar? (Padrão: ${magia.custo_pm})`,
-      String(magia.custo_pm)
-    )
-    if (custoTexto === null) return
-    const custo = Math.max(0, Number(custoTexto) || 0)
+    const custo = obterCustoMagia(magia, circuloUsado)
 
-    if (ficha.pm_atual < custo) {
-      alert(`Mana insuficiente! Precisa de ${custo} PM e você tem ${ficha.pm_atual} PM.`)
+    if (custo > 0 && pmAtual < custo) {
+      alert(
+        `Mana insuficiente para conjurar "${magia.nome}"! Custo: ${custo} PM • PM atual de ${ficha.nome}: ${pmAtual}/${pmMax}.`
+      )
       return
     }
 
-    const resultadoManual = window.prompt(
-      `Opcional: digite o valor de dano/cura rolado nos dados físicos (ou deixe vazio):`,
-      ''
-    )
-    if (resultadoManual === null) return
-
-    if (custo > 0) {
-      await supabase.from('fichas').update({ pm_atual: ficha.pm_atual - custo }).eq('id', ficha.id)
-    }
-
-    await supabase.from('rolagens').insert([{
-      ficha_id: ficha.id,
-      personagem_nome: ficha.nome,
-      tipo_teste: `Magia (Manual): ${magia.nome}`,
-      dado_rolado: resultadoManual ? Number(resultadoManual) || custo : custo,
-      alvo: magia.circulo,
-      resultado: 'SUCESSO',
-      detalhes: `${custo} PM gastos${resultadoManual ? ` • Rolagem física: ${resultadoManual}` : ''} • ${magia.efeito}`,
-    }])
-  }
-
-    // Calcula penalidade de Salva (Magia para Arcana/Natureza, Fé para Divina)
     const atributoBase = magia.tipo === 'Divina' ? ficha.fe : ficha.magia
     const penalidadeSalva = atributoBase >= 16 ? -4 : atributoBase >= 12 ? -2 : 0
     const aprimorou = circuloUsado > magia.circulo
@@ -90,17 +80,16 @@ export default function GrimorioMagias({ ficha }) {
         ? `Salva: ${magia.salva}${penalidadeSalva < 0 ? ` (${penalidadeSalva} no atributo do alvo)` : ''}`
         : 'Sem salva'
 
+    const pmDepois = custo > 0 ? Math.max(0, pmAtual - custo) : pmAtual
     const detalhes = `${magia.efeito} | ${textoSalva}${
       aprimorou ? ` | Aprimorada para ${circuloUsado}º círculo (+${circuloUsado - magia.circulo} aprimoramento)` : ''
     }`
 
-    // 1. Desconta a Mana
-    await supabase
-      .from('fichas')
-      .update({ pm_atual: ficha.pm_atual - custo })
-      .eq('id', ficha.id)
+    if (custo > 0) {
+      const ok = await atualizarFicha({ pm_atual: pmDepois })
+      if (!ok) return
+    }
 
-    // 2. Registra a conjuração no feed ao vivo da mesa
     await supabase.from('rolagens').insert([{
       ficha_id: ficha.id,
       personagem_nome: ficha.nome,
@@ -108,7 +97,50 @@ export default function GrimorioMagias({ ficha }) {
       dado_rolado: custo,
       alvo: circuloUsado,
       resultado: 'SUCESSO',
-      detalhes: `${custo} PM gastos • ${detalhes}`,
+      detalhes: `${custo > 0 ? `${custo} PM gastos (Restante: ${pmDepois}/${pmMax}) • ` : ''}${detalhes}`,
+    }])
+  }
+
+  async function conjurarManual(magia) {
+    const custoPadrao = obterCustoMagia(magia, magia.circulo)
+    const custoTexto = window.prompt(
+      `Conjurar "${magia.nome}" (Manual).\nQuantos PM deseja gastar? (Padrão: ${custoPadrao} • Atual: ${pmAtual}/${pmMax} PM)`,
+      String(custoPadrao)
+    )
+    if (custoTexto === null) return
+
+    const custo = Math.max(0, Number(custoTexto) || 0)
+
+    if (custo > 0 && pmAtual < custo) {
+      alert(
+        `Mana insuficiente para conjurar "${magia.nome}"! Custo: ${custo} PM • PM atual de ${ficha.nome}: ${pmAtual}/${pmMax}.`
+      )
+      return
+    }
+
+    const resultadoManual = window.prompt(
+      'Opcional: digite o valor de dano/cura rolado nos dados físicos (ou deixe vazio):',
+      ''
+    )
+    if (resultadoManual === null) return
+
+    const pmDepois = custo > 0 ? Math.max(0, pmAtual - custo) : pmAtual
+
+    if (custo > 0) {
+      const ok = await atualizarFicha({ pm_atual: pmDepois })
+      if (!ok) return
+    }
+
+    await supabase.from('rolagens').insert([{
+      ficha_id: ficha.id,
+      personagem_nome: ficha.nome,
+      tipo_teste: `Magia (Manual): ${magia.nome}`,
+      dado_rolado: resultadoManual ? Number(resultadoManual) || custo : custo,
+      alvo: magia.circulo,
+      resultado: 'SUCESSO',
+      detalhes: `${custo > 0 ? `${custo} PM gastos (Restante: ${pmDepois}/${pmMax}) • ` : ''}${
+        resultadoManual ? `Rolagem física: ${resultadoManual} • ` : ''
+      }${magia.efeito}`,
     }])
   }
 
@@ -133,8 +165,12 @@ export default function GrimorioMagias({ ficha }) {
           <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider">
             Grimório ({magiasDaFicha.length})
           </h3>
+          <span className="text-[11px] text-sky-300 font-semibold bg-slate-950 border border-slate-800 px-2 py-0.5 rounded-lg">
+            PM: {pmAtual}/{pmMax}
+          </span>
         </div>
         <button
+          type="button"
           onClick={() => setAbertoCompendio(true)}
           className="text-xs bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1"
         >
@@ -149,63 +185,111 @@ export default function GrimorioMagias({ ficha }) {
         </p>
       ) : (
         <div className="space-y-2.5">
-          {magiasDaFicha.map((m) => (
-            <div key={m.id} className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-sm text-slate-100">{m.nome}</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-semibold">
-                      {m.circulo === 0 ? 'Truque' : `${m.circulo}º Círculo`} • {m.custo_pm} PM
-                    </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">
-                      {m.tipo}
-                    </span>
+          {magiasDaFicha.map((m) => {
+            const custoBase = obterCustoMagia(m, m.circulo)
+            const semPmBase = custoBase > 0 && pmAtual < custoBase
+
+            const proximoCirculo = m.circulo + 1
+            const podeAprimorar = m.circulo >= 1 && m.circulo < 5
+            const custoAprimorado = podeAprimorar ? obterCustoMagia(m, proximoCirculo) : 0
+            const semPmAprimorar = podeAprimorar && custoAprimorado > 0 && pmAtual < custoAprimorado
+
+            return (
+              <div
+                key={m.id}
+                className={`border rounded-xl p-3 space-y-2 ${
+                  semPmBase
+                    ? 'bg-slate-950/60 border-rose-900/40'
+                    : 'bg-slate-950 border-slate-800'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-sm text-slate-100">{m.nome}</span>
+                      <span
+                        className={`text-[10px] px-2 py-0.5 rounded font-semibold flex items-center gap-1 ${
+                          semPmBase
+                            ? 'bg-rose-950/80 text-rose-300 border border-rose-800/60'
+                            : 'bg-slate-800 text-sky-300'
+                        }`}
+                      >
+                        {semPmBase && <ShieldAlert className="w-3 h-3" />}
+                        {m.circulo === 0 ? 'Truque' : `${m.circulo}º Círculo`} • {custoBase} PM
+                        {semPmBase ? ' • Sem PM' : ''}
+                      </span>
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+                        {m.tipo}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      <strong>Alcance:</strong> {m.alcance} • <strong>Duração:</strong> {m.duracao} • <strong>Salva:</strong> {m.salva}
+                    </p>
+                    <p className="text-xs text-slate-300 mt-1">{m.efeito}</p>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    <strong>Alcance:</strong> {m.alcance} • <strong>Duração:</strong> {m.duracao} • <strong>Salva:</strong> {m.salva}
-                  </p>
-                  <p className="text-xs text-slate-300 mt-1">{m.efeito}</p>
+
+                  <button
+                    type="button"
+                    onClick={() => removerMagia(m.id)}
+                    className="text-slate-500 hover:text-rose-400 p-1 shrink-0"
+                    title="Remover magia da ficha"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
 
-                <button
-                  onClick={() => removerMagia(m.id)}
-                  className="text-slate-500 hover:text-rose-400 p-1 shrink-0"
-                  title="Remover magia da ficha"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Botões de Conjurar e Aprimorar */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <button
-                  onClick={() => conjurarMagia(m, m.circulo)}
-                  className="text-xs bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3 py-1 rounded-lg flex items-center gap-1"
-                >
-                  <Sparkles className="w-3.5 h-3.5" /> Conjurar ({m.custo_pm} PM)
-                </button>
-                <button
-  onClick={() => conjurarManual(m)}
-  className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg"
-  title="Gastar PM customizado e registrar rolagem física"
->
-  Manual
-</button>
-
-                {/* Se for magia de círculo 1 a 4, oferece botão rápido de Aprimorar */}
-                {m.circulo >= 1 && m.circulo < 5 && (
+                {/* Botões de Conjurar e Aprimorar */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
                   <button
-                    onClick={() => conjurarMagia(m, m.circulo + 1)}
-                    className="text-xs bg-slate-800 hover:bg-amber-500/20 text-amber-300 border border-slate-700 px-2.5 py-1 rounded-lg flex items-center gap-1"
-                    title="Paga o custo do círculo acima para +1 dado, +1 alvo ou +2 turnos"
+                    type="button"
+                    disabled={semPmBase}
+                    onClick={() => conjurarMagia(m, m.circulo)}
+                    title={
+                      semPmBase
+                        ? `Mana insuficiente (${pmAtual}/${pmMax} PM disponíveis; requer ${custoBase} PM)`
+                        : `Conjurar (${custoBase} PM)`
+                    }
+                    className={`text-xs font-bold px-3 py-1 rounded-lg flex items-center gap-1 transition ${
+                      semPmBase
+                        ? 'bg-slate-800/60 text-slate-500 opacity-50 cursor-not-allowed'
+                        : 'bg-sky-500 hover:bg-sky-400 text-slate-950'
+                    }`}
                   >
-                    <Zap className="w-3 h-3" /> Aprimorar ({m.circulo + 1}º • {CUSTO_POR_CIRCULO[m.circulo + 1]} PM)
+                    <Sparkles className="w-3.5 h-3.5" /> Conjurar ({custoBase} PM)
                   </button>
-                )}
+
+                  <button
+                    type="button"
+                    onClick={() => conjurarManual(m)}
+                    className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg"
+                    title="Gastar PM customizado e registrar rolagem física"
+                  >
+                    Manual
+                  </button>
+
+                  {podeAprimorar && (
+                    <button
+                      type="button"
+                      disabled={semPmAprimorar}
+                      onClick={() => conjurarMagia(m, proximoCirculo)}
+                      title={
+                        semPmAprimorar
+                          ? `Mana insuficiente para aprimorar (${pmAtual}/${pmMax} PM disponíveis; requer ${custoAprimorado} PM)`
+                          : 'Paga o custo do círculo acima para +1 dado, +1 alvo ou +2 turnos'
+                      }
+                      className={`text-xs border px-2.5 py-1 rounded-lg flex items-center gap-1 transition ${
+                        semPmAprimorar
+                          ? 'bg-slate-900/60 text-slate-500 border-slate-800 opacity-50 cursor-not-allowed'
+                          : 'bg-slate-800 hover:bg-amber-500/20 text-amber-300 border-slate-700'
+                      }`}
+                    >
+                      <Zap className="w-3 h-3" /> Aprimorar ({proximoCirculo}º • {custoAprimorado} PM)
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
 
@@ -217,7 +301,7 @@ export default function GrimorioMagias({ ficha }) {
               <h3 className="font-bold text-sky-400 flex items-center gap-2">
                 <BookOpen className="w-4 h-4" /> Livro de Magias — Conto dos Seis
               </h3>
-              <button onClick={() => setAbertoCompendio(false)} className="text-slate-400 hover:text-white">
+              <button type="button" onClick={() => setAbertoCompendio(false)} className="text-slate-400 hover:text-white">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -264,19 +348,21 @@ export default function GrimorioMagias({ ficha }) {
             <div className="overflow-y-auto space-y-2 pr-1 flex-1">
               {compendioFiltrado.map((m) => {
                 const jaTem = magiasDaFicha.some((x) => x.id === m.id)
+                const custoCompendio = obterCustoMagia(m, m.circulo)
                 return (
                   <div key={m.id} className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-start justify-between gap-3">
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-xs text-slate-100">{m.nome}</span>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">
-                          {m.circulo === 0 ? 'Truque' : `${m.circulo}º`} • {m.custo_pm} PM
+                          {m.circulo === 0 ? 'Truque' : `${m.circulo}º`} • {custoCompendio} PM
                         </span>
                         <span className="text-[10px] text-slate-400">{m.tipo}{m.bardo ? ' 🎵' : ''}</span>
                       </div>
                       <p className="text-[11px] text-slate-400">{m.efeito}</p>
                     </div>
                     <button
+                      type="button"
                       disabled={jaTem}
                       onClick={() => adicionarMagia(m)}
                       className={`text-xs px-2.5 py-1.5 rounded-lg font-bold shrink-0 ${
