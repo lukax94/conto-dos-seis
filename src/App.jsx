@@ -3,7 +3,7 @@ import { supabase } from './supabaseClient'
 import {
   Dices, Heart, Sparkles, Shield, Plus, ArrowLeft,
   Flame, Eye, EyeOff, LogOut, ShieldCheck, Trash2,
-  ChevronDown, ChevronUp, Award, Swords, X
+  ChevronDown, ChevronUp, Award, Swords, X, BookOpen
 } from 'lucide-react'
 import AssistenteCriacao from './AssistenteCriacao'
 import EscudoMestre from './EscudoMestre'
@@ -19,6 +19,7 @@ import InventarioFicha from './InventarioFicha'
 import AnotacoesFicha from './AnotacoesFicha'
 import AssistentePericia from './AssistentePericia'
 import AssistenteMagia from './AssistenteMagia'
+import ManualRegras from './ManualRegras'
 
 const ATRIBUTOS_TESTAVEIS = [
   { key: 'forca', label: 'Força' },
@@ -73,6 +74,7 @@ export default function App() {
   const [mostrarAssistente, setMostrarAssistente] = useState(false)
   const [abrirAssistentePericia, setAbrirAssistentePericia] = useState(false)
   const [abrirAssistenteMagia, setAbrirAssistenteMagia] = useState(false)
+  const [mostrarManual, setMostrarManual] = useState(false)
   const [modoMestre, setModoMestre] = useState(false)
   const [abaAtiva, setAbaAtiva] = useState('ATRIBUTOS')
   const [feedAberto, setFeedAberto] = useState(true)
@@ -510,6 +512,7 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-2">
             {ehMestre && (
               <button
+                type="button"
                 onClick={() => {
                   setModoMestre(!modoMestre)
                   setFichaAtiva(null)
@@ -523,8 +526,18 @@ export default function App() {
               </button>
             )}
 
+            <button
+              type="button"
+              onClick={() => setMostrarManual(true)}
+              className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 flex items-center gap-1"
+              title="Consultar Manual de Regras"
+            >
+              <BookOpen className="w-3.5 h-3.5" /> Regras
+            </button>
+
             {ehAdmin && (
               <button
+                type="button"
                 onClick={() => setMostrarAdmin(true)}
                 className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 flex items-center gap-1"
               >
@@ -533,6 +546,7 @@ export default function App() {
             )}
 
             <button
+              type="button"
               onClick={() => supabase.auth.signOut()}
               className="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-slate-300 flex items-center gap-1"
               title={`Logado como ${perfil?.nome} (${perfil?.role})`}
@@ -547,6 +561,7 @@ export default function App() {
 
           {fichaAtiva && (
             <button
+              type="button"
               onClick={() => setFichaAtiva(null)}
               className="flex items-center gap-1 text-sm bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg"
             >
@@ -667,6 +682,7 @@ export default function App() {
                         {ehMestre && (
                           <>
                             <button
+                              type="button"
                               onClick={(e) => alternarOculta(e, ficha)}
                               className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
                               title={ficha.oculta ? 'Mostrar para jogadores' : 'Ocultar dos jogadores'}
@@ -674,6 +690,7 @@ export default function App() {
                               {ficha.oculta ? <EyeOff className="w-3.5 h-3.5 text-amber-400" /> : <Eye className="w-3.5 h-3.5" />}
                             </button>
                             <button
+                              type="button"
                               onClick={(e) => excluirFicha(ficha, e)}
                               className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/70 text-slate-400 hover:text-rose-400 transition"
                               title="Excluir ficha"
@@ -749,13 +766,14 @@ export default function App() {
                   <div className="flex items-center gap-2 text-xs">
                     <Flame className={`w-4 h-4 ${fichaAtiva.desgaste >= 4 ? 'text-red-500' : 'text-orange-400'}`} />
                     <span>Desgaste:</span>
-                    <button onClick={() => atualizarCampo('desgaste', Math.max(0, fichaAtiva.desgaste - 1))} className="px-2 py-0.5 bg-slate-800 rounded">-</button>
+                    <button type="button" onClick={() => atualizarCampo('desgaste', Math.max(0, fichaAtiva.desgaste - 1))} className="px-2 py-0.5 bg-slate-800 rounded">-</button>
                     <span className="font-bold">{fichaAtiva.desgaste}</span>
-                    <button onClick={() => atualizarCampo('desgaste', fichaAtiva.desgaste + 1)} className="px-2 py-0.5 bg-slate-800 rounded">+</button>
+                    <button type="button" onClick={() => atualizarCampo('desgaste', fichaAtiva.desgaste + 1)} className="px-2 py-0.5 bg-slate-800 rounded">+</button>
                   </div>
 
                   {ehMestre && (
                     <button
+                      type="button"
                       onClick={() => excluirFicha(fichaAtiva)}
                       className="text-xs px-2.5 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/60 text-rose-300 flex items-center gap-1 transition"
                       title="Excluir esta ficha"
@@ -824,7 +842,7 @@ export default function App() {
                 <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
                   <div className="text-xs text-rose-400 font-semibold mb-1">Vida (HP)</div>
                   <div className="flex items-center justify-between">
-                    <button onClick={() => atualizarCampo('hp_atual', Math.max(0, fichaAtiva.hp_atual - 1))} className="px-2.5 py-1 bg-slate-800 rounded font-bold">-</button>
+                    <button type="button" onClick={() => atualizarCampo('hp_atual', Math.max(0, fichaAtiva.hp_atual - 1))} className="px-2.5 py-1 bg-slate-800 rounded font-bold">-</button>
                     <div className="flex items-center gap-1">
                       <input
                         key={`hp-atual-${fichaAtiva.hp_atual}`}
@@ -841,7 +859,7 @@ export default function App() {
                       <span className="text-slate-500">/</span>
                       <span className="text-slate-400 text-sm font-semibold">{fichaAtiva.hp_max}</span>
                     </div>
-                    <button onClick={() => atualizarCampo('hp_atual', Math.min(fichaAtiva.hp_max, fichaAtiva.hp_atual + 1))} className="px-2.5 py-1 bg-slate-800 rounded font-bold">+</button>
+                    <button type="button" onClick={() => atualizarCampo('hp_atual', Math.min(fichaAtiva.hp_max, fichaAtiva.hp_atual + 1))} className="px-2.5 py-1 bg-slate-800 rounded font-bold">+</button>
                   </div>
                 </div>
 
@@ -849,7 +867,7 @@ export default function App() {
                 <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
                   <div className="text-xs text-sky-400 font-semibold mb-1">Mana (PM)</div>
                   <div className="flex items-center justify-between">
-                    <button onClick={() => atualizarCampo('pm_atual', Math.max(0, fichaAtiva.pm_atual - 1))} className="px-2.5 py-1 bg-slate-800 rounded font-bold">-</button>
+                    <button type="button" onClick={() => atualizarCampo('pm_atual', Math.max(0, fichaAtiva.pm_atual - 1))} className="px-2.5 py-1 bg-slate-800 rounded font-bold">-</button>
                     <div className="flex items-center gap-1">
                       <input
                         key={`pm-atual-${fichaAtiva.pm_atual}`}
@@ -866,7 +884,7 @@ export default function App() {
                       <span className="text-slate-500">/</span>
                       <span className="text-slate-400 text-sm font-semibold">{fichaAtiva.pm_max}</span>
                     </div>
-                    <button onClick={() => atualizarCampo('pm_atual', Math.min(fichaAtiva.pm_max, fichaAtiva.pm_atual + 1))} className="px-2.5 py-1 bg-slate-800 rounded font-bold">+</button>
+                    <button type="button" onClick={() => atualizarCampo('pm_atual', Math.min(fichaAtiva.pm_max, fichaAtiva.pm_atual + 1))} className="px-2.5 py-1 bg-slate-800 rounded font-bold">+</button>
                   </div>
                 </div>
               </div>
@@ -892,6 +910,7 @@ export default function App() {
                 ].map((d) => (
                   <button
                     key={d.val}
+                    type="button"
                     onClick={() => setDificuldade(d.val)}
                     className={`px-3 py-1.5 rounded-lg font-medium ${dificuldade === d.val ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'
                       }`}
@@ -915,6 +934,7 @@ export default function App() {
 
                       <div className="flex items-center gap-1.5">
                         <button
+                          type="button"
                           onClick={() => atualizarAtributo(key, valor - 1)}
                           className="text-xs px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded font-bold"
                         >
@@ -931,6 +951,7 @@ export default function App() {
                           className="w-14 bg-slate-950 border border-slate-700 rounded-lg py-1 text-center text-base font-bold text-slate-100 focus:border-amber-400 focus:outline-none"
                         />
                         <button
+                          type="button"
                           onClick={() => atualizarAtributo(key, valor + 1)}
                           className="text-xs px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded font-bold"
                         >
@@ -944,6 +965,7 @@ export default function App() {
                         </span>
                       ) : (
                         <button
+                          type="button"
                           onClick={() => rolarAtributo(key, label)}
                           className="w-full text-xs bg-amber-500/15 hover:bg-amber-500/30 text-amber-400 py-1.5 rounded-lg font-semibold"
                         >
@@ -978,6 +1000,7 @@ export default function App() {
                   ].map((aba) => (
                     <button
                       key={aba.id}
+                      type="button"
                       onClick={() => setAbaAtiva(aba.id)}
                       className={`py-2 rounded-lg text-xs font-bold transition ${abaAtiva === aba.id
                         ? 'bg-amber-500 text-slate-950'
@@ -1052,6 +1075,7 @@ export default function App() {
 
               {ehMestre && rolagens.length > 0 && (
                 <button
+                  type="button"
                   onClick={limparFeed}
                   className="text-xs px-2.5 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/60 text-rose-300 flex items-center gap-1 transition"
                   title="Limpar todo o histórico de rolagens"
@@ -1256,6 +1280,10 @@ export default function App() {
               buscarFichas()
             }}
           />
+        )}
+
+        {mostrarManual && (
+          <ManualRegras aoFechar={() => setMostrarManual(false)} />
         )}
 
         {mostrarAdmin && (
