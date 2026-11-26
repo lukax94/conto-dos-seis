@@ -388,7 +388,18 @@ export default function App() {
 
   async function atualizarCampo(campo, valor) {
     if (!fichaAtiva) return
-    await supabase.from('fichas').update({ [campo]: valor }).eq('id', fichaAtiva.id)
+    const { error } = await supabase
+      .from('fichas')
+      .update({ [campo]: valor })
+      .eq('id', fichaAtiva.id)
+
+    if (error) {
+      console.error(`Erro ao atualizar ${campo}:`, error)
+      alert(`Erro ao salvar ${campo}: ` + error.message)
+      return
+    }
+
+    setFichaAtiva((prev) => (prev ? { ...prev, [campo]: valor } : prev))
   }
 
   async function atualizarAtributo(attrKey, valorDigitado) {
@@ -754,6 +765,53 @@ export default function App() {
                   )}
                 </div>
               </div>
+
+              {!ehCriaturaAtiva && (
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+                    <span className="text-[11px] text-slate-400 font-semibold">Peso</span>
+                    <input
+                      key={`peso-${fichaAtiva.id}-${fichaAtiva.peso ?? ''}`}
+                      type="text"
+                      placeholder="Ex: 72 kg"
+                      defaultValue={fichaAtiva.peso ?? ''}
+                      onBlur={(e) => atualizarCampo('peso', e.target.value.trim() || null)}
+                      onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+                      className="w-20 bg-transparent text-right font-semibold text-slate-200 focus:border-b focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+                    <span className="text-[11px] text-slate-400 font-semibold">Altura</span>
+                    <input
+                      key={`altura-${fichaAtiva.id}-${fichaAtiva.altura ?? ''}`}
+                      type="text"
+                      placeholder="Ex: 1,78 m"
+                      defaultValue={fichaAtiva.altura ?? ''}
+                      onBlur={(e) => atualizarCampo('altura', e.target.value.trim() || null)}
+                      onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+                      className="w-20 bg-transparent text-right font-semibold text-slate-200 focus:border-b focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+                    <span className="text-[11px] text-slate-400 font-semibold">Idade</span>
+                    <input
+                      key={`idade-${fichaAtiva.id}-${fichaAtiva.idade ?? ''}`}
+                      type="number"
+                      min="0"
+                      placeholder="Anos"
+                      defaultValue={fichaAtiva.idade ?? ''}
+                      onBlur={(e) => {
+                        const val = e.target.value.trim()
+                        atualizarCampo('idade', val === '' ? null : Math.max(0, Number(val) || 0))
+                      }}
+                      onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+                      className="w-16 bg-transparent text-right font-semibold text-slate-200 focus:border-b focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              )}
 
               {fichaAtiva.desgaste >= 4 && (
                 <div className="text-xs bg-red-950/60 border border-red-800 text-red-300 p-2 rounded-lg">
