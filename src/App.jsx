@@ -316,7 +316,7 @@ export default function App() {
       })
     }
 
-    const percepcaoAtual = obterAtributoComPadrao(fichaAtiva, 'percepcao')
+    const iniciativaAtual = obterAtributoComPadrao(fichaAtiva, 'iniciativa')
 
     await supabase.from('rolagens').insert([
       {
@@ -326,7 +326,7 @@ export default function App() {
         dado_rolado: num,
         alvo: null,
         resultado: 'SUCESSO',
-        detalhes: `${fisica ? 'Dado físico' : 'Rolagem 1d10'}: ${num} (PER ${percepcaoAtual})`,
+        detalhes: `${fisica ? 'Dado físico' : 'Rolagem 1d10'}: ${num} (INI ${iniciativaAtual})`,
       },
     ])
 
@@ -757,13 +757,16 @@ export default function App() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <Swords className="w-4 h-4 text-amber-400 shrink-0" />
                   <span className="font-bold text-amber-300">Iniciativa do Jogador</span>
-                  <span className="text-slate-400">(PER {obterAtributoComPadrao(fichaAtiva, 'percepcao')})</span>
+                  <span className="text-slate-400">(INI {obterAtributoComPadrao(fichaAtiva, 'iniciativa')})</span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => enviarIniciativa(Math.floor(Math.random() * 10) + 1, false)}
+                    onClick={() => {
+                      const iniAtual = obterAtributoComPadrao(fichaAtiva, 'iniciativa')
+                      enviarIniciativa((Math.floor(Math.random() * 10) + 1) + iniAtual, false)
+                    }}
                     className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1.5 rounded-lg flex items-center gap-1"
                   >
                     <Dices className="w-3.5 h-3.5" /> Rolar Iniciativa (1d10)
