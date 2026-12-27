@@ -28,6 +28,25 @@ const ATRIBUTOS_UPAVEIS = [
   { key: 'carisma', label: 'Carisma' },
 ]
 
+const ROTULOS_ATRIBUTO_HAB = {
+  forca: 'FOR',
+  destreza: 'DES',
+  habilidade: 'HAB',
+  resistencia: 'RES',
+  inteligencia: 'INT',
+  percepcao: 'PER',
+  mira: 'MIR',
+  magia: 'MAG',
+  fe: 'FÉ',
+  carisma: 'CAR',
+}
+
+function formatarAtributoHabilidade(chave) {
+  if (!chave) return null
+  const normalizada = String(chave).toLowerCase().trim()
+  return ROTULOS_ATRIBUTO_HAB[normalizada] || String(chave).toUpperCase()
+}
+
 function erroColunaXpAusente(err) {
   const msg = String(err?.message || '').toLowerCase()
   return msg.includes("'xp'") || (msg.includes('xp') && msg.includes('schema cache'))
@@ -504,6 +523,11 @@ export default function PainelClasseLevelUp({ ficha, aoAtualizarFicha }) {
                       <span className="text-[10px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 font-semibold">
                         {custoPm} PM
                       </span>
+                      {hab.atributo_chave && (
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-500/30 font-semibold">
+                          Atributo: {formatarAtributoHabilidade(hab.atributo_chave)}
+                        </span>
+                      )}
                       {hab.tipo_acao && (
                         <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">
                           {hab.tipo_acao}
