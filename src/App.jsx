@@ -30,7 +30,7 @@ const ATRIBUTOS_TESTAVEIS = [
   { key: 'resistencia', label: 'Resistência' },
   { key: 'inteligencia', label: 'Inteligência' },
   { key: 'percepcao', label: 'Percepção' },
-  { key: 'iniciativa', label: 'Iniciativa', fixo: true },
+  { key: 'iniciativa', label: 'Iniciativa', rolavelIniciativa: true },
   { key: 'mira', label: 'Mira' },
   { key: 'mana', label: 'Mana', fixo: true },
   { key: 'magia', label: 'Magia' },
@@ -469,6 +469,23 @@ export default function App() {
     }
 
     setFichaAtiva((prev) => ({ ...prev, ...campos }))
+  }
+
+  async function rolarIniciativaAtributo() {
+    if (!fichaAtiva) return
+    const valorIni = obterAtributoComPadrao(fichaAtiva, 'iniciativa')
+    const dado = Math.floor(Math.random() * 10) + 1
+    const total = dado + valorIni
+
+    await supabase.from('rolagens').insert([{
+      ficha_id: fichaAtiva.id,
+      personagem_nome: fichaAtiva.nome,
+      tipo_teste: 'Iniciativa (1d10 + INI)',
+      dado_rolado: total,
+      alvo: valorIni,
+      resultado: 'SUCESSO',
+      detalhes: `1d10 (${dado}) + Iniciativa (${valorIni}) = ${total}`
+    }])
   }
 
   async function rolarAtributo(attrKey, attrLabel) {
@@ -978,12 +995,21 @@ export default function App() {
 
                       {fixo ? (
                         <span className="text-[11px] text-slate-400 font-medium text-center">
-                          {key === 'vitalidade'
-                            ? `HP Máx: ${valor * 5}`
-                            : key === 'mana'
-                            ? `PM Máx: ${valor * 5}`
-                            : `Média DES/PER: ${calcularIniciativaBase(fichaAtiva)}`}
+                          {key === 'vitalidade' ? `HP Máx: ${valor * 5}` : `PM Máx: ${valor * 5}`}
                         </span>
+                      ) : key === 'iniciativa' ? (
+                        <div className="w-full space-y-1">
+                          <button
+                            type="button"
+                            onClick={rolarIniciativaAtributo}
+                            className="w-full text-xs bg-amber-500/15 hover:bg-amber-500/30 text-amber-400 py-1.5 rounded-lg font-semibold"
+                          >
+                            Rolar 1d10 + {valor}
+                          </button>
+                          <span className="block text-[10px] text-slate-400 text-center">
+                            Média DES/PER: {calcularIniciativaBase(fichaAtiva)}
+                          </span>
+                        </div>
                       ) : (
                         <button
                           type="button"
