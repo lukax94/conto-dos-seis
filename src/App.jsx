@@ -30,6 +30,7 @@ const ATRIBUTOS_TESTAVEIS = [
   { key: 'resistencia', label: 'Resistência' },
   { key: 'inteligencia', label: 'Inteligência' },
   { key: 'percepcao', label: 'Percepção' },
+  { key: 'iniciativa', label: 'Iniciativa', fixo: true },
   { key: 'mira', label: 'Mira' },
   { key: 'mana', label: 'Mana', fixo: true },
   { key: 'magia', label: 'Magia' },
@@ -41,7 +42,21 @@ function valorPadraoAtributo(ficha) {
   return ficha?.tipo === 'CRIATURA' ? 9 : 8
 }
 
+function calcularIniciativaBase(ficha) {
+  const destreza = obterAtributoComPadrao(ficha, 'destreza')
+  const percepcao = obterAtributoComPadrao(ficha, 'percepcao')
+  return Math.floor((destreza + percepcao) / 2)
+}
+
 function obterAtributoComPadrao(ficha, attrKey) {
+  if (attrKey === 'iniciativa') {
+    const rawIni = ficha?.iniciativa
+    if (rawIni !== null && rawIni !== undefined && rawIni !== '') {
+      const numIni = Number(rawIni)
+      if (!Number.isNaN(numIni)) return numIni
+    }
+    return calcularIniciativaBase(ficha)
+  }
   const raw = ficha?.[attrKey]
   if (raw === null || raw === undefined || raw === '') {
     return valorPadraoAtributo(ficha)
@@ -406,7 +421,7 @@ export default function App() {
 
   async function atualizarAtributo(attrKey, valorDigitado) {
     if (!fichaAtiva) return
-    const ehFixo = attrKey === 'vitalidade' || attrKey === 'mana'
+    const ehFixo = attrKey === 'vitalidade' || attrKey === 'mana' || attrKey === 'iniciativa'
     const semLimiteMaximo = ehFixo || fichaAtiva.tipo === 'CRIATURA' || fichaAtiva.tipo === 'MINION'
     let valor = Math.max(1, Number(valorDigitado) || 1)
 
@@ -421,6 +436,10 @@ export default function App() {
     if (attrKey === 'mana') {
       campos.pm_max = valor * 5
       if (fichaAtiva.pm_atual > campos.pm_max) campos.pm_atual = campos.pm_max
+    }
+    if (attrKey === 'destreza' || attrKey === 'percepcao') {
+      const fichaProjetada = { ...fichaAtiva, ...campos }
+      campos.iniciativa = calcularIniciativaBase(fichaProjetada)
     }
 
     const { error } = await supabase
@@ -958,8 +977,12 @@ export default function App() {
                       </div>
 
                       {fixo ? (
-                        <span className="text-[11px] text-slate-400 font-medium">
-                          {key === 'vitalidade' ? `HP Máx: ${valor * 5}` : `PM Máx: ${valor * 5}`}
+                        <span className="text-[11px] text-slate-400 font-medium text-center">
+                          {key === 'vitalidade'
+                            ? `HP Máx: ${valor * 5}`
+                            : key === 'mana'
+                            ? `PM Máx: ${valor * 5}`
+                            : `Média DES/PER: ${calcularIniciativaBase(fichaAtiva)}`}
                         </span>
                       ) : (
                         <button
