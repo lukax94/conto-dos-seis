@@ -1,7 +1,19 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabaseClient'
 import { DADOS_CLASSES, LISTA_TODAS_CLASSES, calcularGanhoVitalidadeMana } from './dadosClasses'
-import { ArrowUpCircle, Sparkles, BookOpen, X, Check, Award } from 'lucide-react'
+import {
+  ArrowUpCircle,
+  Sparkles,
+  BookOpen,
+  X,
+  Check,
+  Award,
+  Plus,
+  Zap,
+  Trash2,
+  Pencil,
+} from 'lucide-react'
+import AssistenteHabilidadePersonalizada from './AssistenteHabilidadePersonalizada'
 
 const ATRIBUTOS_UPAVEIS = [
   { key: 'forca', label: 'Força' },
@@ -21,14 +33,36 @@ function erroColunaXpAusente(err) {
   return msg.includes("'xp'") || (msg.includes('xp') && msg.includes('schema cache'))
 }
 
-export default function PainelClasseLevelUp({ ficha }) {
+function nivelGanhaHabilidadePersonalizada(infoNivel) {
+  if (!infoNivel) return false
+  const texto = `${infoNivel.titulo || ''} ${infoNivel.descricao || ''}`.toLowerCase()
+  return (
+    texto.includes('personalizada') ||
+    texto.includes('customizada') ||
+    texto.includes('habilidade personalizada')
+  )
+}
+
+export default function PainelClasseLevelUp({ ficha, aoAtualizarFicha }) {
   const xpAtual = Math.max(0, Number(ficha.xp ?? 0) || 0)
+  const pmAtual = Math.max(0, Number(ficha.pm_atual ?? 0) || 0)
+  const habilidadesCustom = Array.isArray(ficha.habilidades_personalizadas)
+    ? ficha.habilidades_personalizadas
+    : []
 
   const [mostrarModal, setMostrarModal] = useState(false)
+  const [mostrarAssistenteHab, setMostrarAssistenteHab] = useState(false)
+  const [habilidadeEmEdicao, setHabilidadeEmEdicao] = useState(null)
+  const [nivelOrigemHab, setNivelOrigemHab] = useState(null)
+  const [abrirAssistenteAposLevelUp, setAbrirAssistenteAposLevelUp] = useState(false)
+
   const [trocarClasse, setTrocarClasse] = useState(false)
-  const [novaClasse, setNovaClasse] = useState('Espadachim')
+  const [novaClasse, setNovaClasse] = useState(
+    LISTA_TODAS_CLASSES.find((c) => c !== ficha.classe) || 'Guerreiro'
+  )
   const [atributosEscolhidos, setAtributosEscolhidos] = useState([])
   const [salvando, setSalvando] = useState(false)
+  const [usandoHabId, setUsandoHabId] = useState(null)
   const [xpInput, setXpInput] = useState(String(xpAtual))
   const [salvandoXp, setSalvandoXp] = useState(false)
   const [levelUpPorXp, setLevelUpPorXp] = useState(false)
@@ -46,6 +80,8 @@ export default function PainelClasseLevelUp({ ficha }) {
 
   const infoProximoNivel = dadosClasse?.niveis?.[proximoNivelClasse]
   const temToken = !ficha.classe_anterior && infoProximoNivel?.tokenMulticlasse
+  const ganhaHabPersonalizadaNoNivel =
+    !trocarClasse && nivelGanhaHabilidadePersonalizada(infoProximoNivel)
 
   const qtdPontosAttr = trocarClasse
     ? 0
@@ -56,17 +92,33 @@ export default function PainelClasseLevelUp({ ficha }) {
   const ganhoAuto = calcularGanhoVitalidadeMana(classeParaCalculo, subclasseParaCalculo, proximoNivel)
   const spGanho = 2 + (!trocarClasse ? infoProximoNivel?.spExtra || 0 : 0)
 
+  function abrirAssistenteNova(nivelRef = null) {
+    setHabilidadeEmEdicao(null)
+    setNivelOrigemHab(nivelRef)
+    setMostrarAssistenteHab(true)
+  }
+
+  function abrirAssistenteEditar(hab) {
+    setHabilidadeEmEdicao(hab)
+    setNivelOrigemHab(hab.nivel_origem ?? null)
+    setMostrarAssistenteHab(true)
+  }
+
   function abrirModalLevelUp(veioDeXp = false, sobraXp = 0) {
     setTrocarClasse(false)
     setAtributosEscolhidos([])
     setLevelUpPorXp(veioDeXp)
     setSobraXpPendente(Math.max(0, sobraXp))
+    setAbrirAssistenteAposLevelUp(nivelGanhaHabilidadePersonalizada(infoProximoNivel))
     setMostrarModal(true)
   }
 
   async function atualizarCamposFichaSeguro(campos) {
     const { error } = await supabase.from('fichas').update(campos).eq('id', ficha.id)
-    if (!error) return { ok: true, semColunaXp: false }
+    if (!error) {
+      aoAtualizarFicha?.(campos)
+      return { ok: true, semColunaXp: false }
+    }
 
     if ('xp' in campos && erroColunaXpAusente(error)) {
       const { xp: _ignorado, ...camposSemXp } = campos
@@ -79,6 +131,7 @@ export default function PainelClasseLevelUp({ ficha }) {
           alert('Erro ao atualizar ficha: ' + errFallback.message)
           return { ok: false, semColunaXp: true }
         }
+        aoAtualizarFicha?.(camposSemXp)
       }
       alert(
         'A coluna "xp" ainda não existe na tabela "fichas" do Supabase. Rode no SQL Editor:\nALTER TABLE public.fichas ADD COLUMN IF NOT EXISTS xp integer NOT NULL DEFAULT 0;\nNOTIFY pgrst, \'reload schema\';'
@@ -92,6 +145,57 @@ export default function PainelClasseLevelUp({ ficha }) {
 
   async function salvarSubclasse(novoCaminho) {
     await supabase.from('fichas').update({ subclasse: novoCaminho }).eq('id', ficha.id)
+    aoAtualizarFicha?.({ subclasse: novoCaminho })
+  }
+
+  async function usarHabilidadePersonalizada(hab) {
+    const custoPm = Math.max(0, Number(hab.custo_pm ?? hab.custoPm ?? 0) || 0)
+    if (custoPm > 0 && pmAtual < custoPm) return
+
+    const novoPm = Math.max(0, pmAtual - custoPm)
+    setUsandoHabId(hab.id)
+
+    if (custoPm > 0) {
+      const { error } = await supabase
+        .from('fichas')
+        .update({ pm_atual: novoPm })
+        .eq('id', ficha.id)
+
+      if (error) {
+        setUsandoHabId(null)
+        alert('Erro ao descontar PM: ' + error.message)
+        return
+      }
+      aoAtualizarFicha?.({ pm_atual: novoPm })
+    }
+
+    await supabase.from('rolagens').insert([
+      {
+        ficha_id: ficha.id,
+        personagem_nome: ficha.nome,
+        tipo_teste: `Habilidade: ${hab.nome}`,
+        dado_rolado: custoPm > 0 ? `-${custoPm} PM` : '0 PM',
+        alvo: null,
+        resultado: 'SUCESSO',
+        detalhes: `${hab.tipo_acao || 'Ação'} (${hab.atributo_chave || 'classe'}) • PM restante: ${novoPm}/${ficha.pm_max ?? novoPm}${hab.descricao ? ` — ${hab.descricao}` : ''}`,
+      },
+    ])
+
+    setUsandoHabId(null)
+  }
+
+  async function removerHabilidadePersonalizada(habId) {
+    const atualizada = habilidadesCustom.filter((h) => h.id !== habId)
+    const { error } = await supabase
+      .from('fichas')
+      .update({ habilidades_personalizadas: atualizada })
+      .eq('id', ficha.id)
+
+    if (error) {
+      alert('Erro ao remover habilidade: ' + error.message)
+      return
+    }
+    aoAtualizarFicha?.({ habilidades_personalizadas: atualizada })
   }
 
   async function salvarXp(valorBruto) {
@@ -171,6 +275,9 @@ export default function PainelClasseLevelUp({ ficha }) {
       atualizacao.subclasse = ''
     }
 
+    const deveAbrirAssistente = abrirAssistenteAposLevelUp && !trocarClasse
+    const nivelReferencia = proximoNivelClasse
+
     const resultado = await atualizarCamposFichaSeguro(atualizacao)
     setSalvando(false)
 
@@ -182,6 +289,11 @@ export default function PainelClasseLevelUp({ ficha }) {
     setLevelUpPorXp(false)
     setSobraXpPendente(0)
     setAtributosEscolhidos([])
+    setAbrirAssistenteAposLevelUp(false)
+
+    if (deveAbrirAssistente) {
+      abrirAssistenteNova(nivelReferencia)
+    }
   }
 
   function renderizarHabilidades(nomeClasse, ateNivel, subclasseAtiva) {
@@ -205,13 +317,23 @@ export default function PainelClasseLevelUp({ ficha }) {
             info.porCaminho && subclasseAtiva && info.porCaminho[subclasseAtiva]
               ? info.porCaminho[subclasseAtiva]
               : info.descricao
+          const temHabCustom = nivelGanhaHabilidadePersonalizada(info)
 
           return (
-            <div key={nv} className="bg-slate-950 border border-slate-800 rounded-xl p-3">
-              <div className="flex items-center justify-between gap-2 mb-1">
+            <div key={nv} className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-bold text-amber-400">
                   Nível {nv} — {info.titulo}
                 </span>
+                {temHabCustom && (
+                  <button
+                    type="button"
+                    onClick={() => abrirAssistenteNova(Number(nv))}
+                    className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 flex items-center gap-1"
+                  >
+                    <Plus className="w-3 h-3" /> Registrar Habilidade do Nível
+                  </button>
+                )}
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">{texto}</p>
             </div>
@@ -236,7 +358,15 @@ export default function PainelClasseLevelUp({ ficha }) {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => abrirAssistenteNova(nivelClasseAtual)}
+            className="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" /> Nova Habilidade
+          </button>
+
           {podeSubirNivel && (
             <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-xl">
               <Award className="w-4 h-4 text-amber-400" />
@@ -283,6 +413,93 @@ export default function PainelClasseLevelUp({ ficha }) {
         </div>
       </div>
 
+      {/* Habilidades Personalizadas com uso, edição e remoção */}
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+            <Zap className="w-3.5 h-3.5" /> Habilidades Personalizadas ({habilidadesCustom.length})
+          </h4>
+          <span className="text-[11px] text-slate-400">PM atual: {pmAtual}/{ficha.pm_max ?? pmAtual}</span>
+        </div>
+
+        {habilidadesCustom.length === 0 ? (
+          <p className="text-xs text-slate-500 italic">
+            Nenhuma habilidade personalizada criada ainda. Use &ldquo;Nova Habilidade&rdquo; ou registre nos níveis elegíveis da classe.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {habilidadesCustom.map((hab) => {
+              const custoPm = Math.max(0, Number(hab.custo_pm ?? hab.custoPm ?? 0) || 0)
+              const semMana = custoPm > 0 && pmAtual < custoPm
+              return (
+                <div
+                  key={hab.id}
+                  className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold text-slate-100">{hab.nome}</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 font-semibold">
+                        {custoPm} PM
+                      </span>
+                      {hab.tipo_acao && (
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                          {hab.tipo_acao}
+                        </span>
+                      )}
+                      {hab.nivel_origem && (
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">
+                          Nv. {hab.nivel_origem}
+                        </span>
+                      )}
+                    </div>
+                    {hab.descricao && (
+                      <p className="text-xs text-slate-400 leading-relaxed">{hab.descricao}</p>
+                    )}
+                    {semMana && (
+                      <p className="text-[11px] text-rose-400 font-semibold">
+                        PM insuficiente (precisa de {custoPm} PM)
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={semMana || usandoHabId === hab.id}
+                      onClick={() => usarHabilidadePersonalizada(hab)}
+                      className={`text-xs font-bold px-3 py-1.5 rounded-lg transition ${
+                        semMana
+                          ? 'bg-slate-800 text-slate-500 cursor-not-allowed opacity-60'
+                          : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                      }`}
+                    >
+                      {usandoHabId === hab.id ? 'Usando...' : 'Usar'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => abrirAssistenteEditar(hab)}
+                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300"
+                      title="Editar habilidade"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removerHabilidadePersonalizada(hab.id)}
+                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/70 text-slate-400 hover:text-rose-300"
+                      title="Remover habilidade"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
       {dadosClasse?.caminhos && (
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
           <span className="text-xs font-bold text-slate-300 block">Caminho da Classe:</span>
@@ -321,6 +538,25 @@ export default function PainelClasseLevelUp({ ficha }) {
         )}
       </div>
 
+      {mostrarAssistenteHab && (
+        <AssistenteHabilidadePersonalizada
+          ficha={ficha}
+          habilidadeInicial={habilidadeEmEdicao}
+          nivelOrigem={nivelOrigemHab}
+          aoFechar={() => {
+            setMostrarAssistenteHab(false)
+            setHabilidadeEmEdicao(null)
+            setNivelOrigemHab(null)
+          }}
+          aoSalvar={(novaLista) => {
+            aoAtualizarFicha?.({ habilidades_personalizadas: novaLista })
+            setMostrarAssistenteHab(false)
+            setHabilidadeEmEdicao(null)
+            setNivelOrigemHab(null)
+          }}
+        />
+      )}
+
       {mostrarModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 z-50">
           <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4">
@@ -341,6 +577,7 @@ export default function PainelClasseLevelUp({ ficha }) {
                   setMostrarModal(false)
                   setLevelUpPorXp(false)
                   setSobraXpPendente(0)
+                  setAbrirAssistenteAposLevelUp(false)
                 }}
                 className="text-slate-400 hover:text-white"
               >
@@ -368,6 +605,7 @@ export default function PainelClasseLevelUp({ ficha }) {
                     onClick={() => {
                       setTrocarClasse(true)
                       setAtributosEscolhidos([])
+                      setAbrirAssistenteAposLevelUp(false)
                     }}
                     className={`flex-1 text-xs py-2 rounded-lg font-bold ${
                       trocarClasse ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'
@@ -403,13 +641,25 @@ export default function PainelClasseLevelUp({ ficha }) {
             </div>
 
             {!trocarClasse && infoProximoNivel && (
-              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1">
+              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
                 <p className="text-xs font-bold text-amber-400">
                   Nova Habilidade: {infoProximoNivel.titulo}
                 </p>
                 <p className="text-xs text-slate-300">
                   {infoProximoNivel.porCaminho?.[ficha.subclasse] || infoProximoNivel.descricao}
                 </p>
+
+                {ganhaHabPersonalizadaNoNivel && (
+                  <label className="flex items-center gap-2 pt-1 text-xs text-amber-200 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={abrirAssistenteAposLevelUp}
+                      onChange={(e) => setAbrirAssistenteAposLevelUp(e.target.checked)}
+                      className="rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-400"
+                    />
+                    Abrir Assistente de Habilidade Personalizada após confirmar o Level Up
+                  </label>
+                )}
               </div>
             )}
 
@@ -452,6 +702,7 @@ export default function PainelClasseLevelUp({ ficha }) {
                   setMostrarModal(false)
                   setLevelUpPorXp(false)
                   setSobraXpPendente(0)
+                  setAbrirAssistenteAposLevelUp(false)
                 }}
                 className="text-xs bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-lg"
               >

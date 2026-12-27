@@ -13,6 +13,7 @@ import GrimorioMagias from './GrimorioMagias'
 import EquipamentosFicha from './EquipamentosFicha'
 import PericiasFicha from './PericiasFicha'
 import TelaLogin from './TelaLogin'
+import TelaRedefinicaoSenha from './TelaRedefinicaoSenha'
 import PainelAdmin from './PainelAdmin'
 import PainelClasseLevelUp from './PainelClasseLevelUp'
 import InventarioFicha from './InventarioFicha'
@@ -91,6 +92,7 @@ export default function App() {
   const [perfil, setPerfil] = useState(null)
   const [carregandoAuth, setCarregandoAuth] = useState(true)
   const [mostrarAdmin, setMostrarAdmin] = useState(false)
+  const [recuperandoSenha, setRecuperandoSenha] = useState(false)
 
   const ehMestre = perfil?.role === 'MESTRE' || perfil?.role === 'ADMIN'
   const ehAdmin = perfil?.role === 'ADMIN'
@@ -122,7 +124,10 @@ export default function App() {
       else setCarregandoAuth(false)
     })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecuperandoSenha(true)
+      }
       setSessao(session)
       if (session) carregarPerfil(session.user.id)
       else {
@@ -498,7 +503,7 @@ export default function App() {
     )
   }
 
-  if (!sessao) {
+  if (!sessao && !recuperandoSenha) {
     return <TelaLogin />
   }
 
@@ -1052,7 +1057,12 @@ export default function App() {
                     <PericiasFicha ficha={fichaAtiva} />
                   </div>
                 )}
-                {abaAtiva === 'CLASSE' && <PainelClasseLevelUp ficha={fichaAtiva} />}
+                {abaAtiva === 'CLASSE' && (
+                  <PainelClasseLevelUp
+                    ficha={fichaAtiva}
+                    aoAtualizarFicha={(campos) => setFichaAtiva((prev) => ({ ...prev, ...campos }))}
+                  />
+                )}
               </>
             )}
           </div>
@@ -1119,7 +1129,7 @@ export default function App() {
           const dadoStr = String(rolagemDestaque.dado_rolado ?? '')
 
           const ehAcaoMagia =
-            tipoTesteStr.toLowerCase().startsWith('magia:') || /\bpm\b/i.test(dadoStr)
+            tipoTesteStr.toLowerCase().startsWith('magia:') || /pm/i.test(dadoStr)
           const ehAcaoDano =
             tipoTesteStr.toLowerCase().startsWith('dano arma/item:') ||
             tipoTesteStr.toLowerCase().startsWith('ataque:')
@@ -1284,6 +1294,13 @@ export default function App() {
 
         {mostrarManual && (
           <ManualRegras aoFechar={() => setMostrarManual(false)} />
+        )}
+
+        {recuperandoSenha && (
+          <TelaRedefinicaoSenha
+            aoConcluir={() => setRecuperandoSenha(false)}
+            aoCancelar={() => setRecuperandoSenha(false)}
+          />
         )}
 
         {mostrarAdmin && (
