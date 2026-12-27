@@ -69,7 +69,7 @@ export default function App() {
   const [fichaAtiva, setFichaAtiva] = useState(null)
   const [rolagens, setRolagens] = useState([])
   const [rolagemDestaque, setRolagemDestaque] = useState(null)
-  const [dificuldade, setDificuldade] = useState(0) // 0 = Comum, -2 = Difícil, -4 = Extrema
+  const [dificuldade, setDificuldade] = useState(0)
   const [novoNome, setNovoNome] = useState('')
   const [novoTipo, setNovoTipo] = useState('JOGADOR')
   const [mostrarAssistente, setMostrarAssistente] = useState(false)
@@ -87,7 +87,6 @@ export default function App() {
   const inicializouEscudoRef = useRef(false)
   const timerDestaqueRef = useRef(null)
 
-  // Autenticação e Permissões
   const [sessao, setSessao] = useState(null)
   const [perfil, setPerfil] = useState(null)
   const [carregandoAuth, setCarregandoAuth] = useState(true)
@@ -141,7 +140,6 @@ export default function App() {
     return () => subscription.unsubscribe()
   }, [])
 
-  // Ativa o Escudo do Mestre por padrão no login quando o perfil for Mestre ou Admin
   useEffect(() => {
     if (!perfil) {
       inicializouEscudoRef.current = false
@@ -155,7 +153,6 @@ export default function App() {
     }
   }, [perfil])
 
-  // Carrega fichas e ativa o Realtime do banco
   useEffect(() => {
     buscarFichas()
     buscarRolagens()
@@ -177,7 +174,6 @@ export default function App() {
     return () => supabase.removeChannel(canal)
   }, [])
 
-  // Canal centralizado de combate para início, encerramento e iniciativas
   useEffect(() => {
     const canal = supabase
       .channel('combate-iniciativa', {
@@ -209,7 +205,6 @@ export default function App() {
     }
   }, [])
 
-  // Mantém fichaAtiva sempre sincronizada com a lista de fichas (Realtime / Descanso)
   useEffect(() => {
     if (!fichaAtiva) return
     const atualizada = fichas.find((f) => f.id === fichaAtiva.id)
@@ -494,7 +489,6 @@ export default function App() {
     }])
   }
 
-  // Bloqueio de tela se ainda carregando ou sem login
   if (carregandoAuth) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-400 flex items-center justify-center text-sm">
@@ -511,9 +505,26 @@ export default function App() {
   const ehCriaturaAtiva = fichaAtiva?.tipo === 'CRIATURA'
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <div className="p-4 max-w-4xl mx-auto">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4 mb-6">
+    <div className="min-h-screen bg-slate-950 text-slate-100 overflow-x-hidden">
+      <div className="px-3 py-4 sm:p-4 max-w-4xl mx-auto min-w-0">
+        <header className="flex flex-col gap-3 border-b border-slate-800 pb-4 mb-5">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-xl sm:text-2xl font-bold text-amber-400 flex items-center gap-2 min-w-0">
+              <Dices className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" />
+              <span className="truncate">Conto dos Seis</span>
+            </h1>
+
+            {fichaAtiva && (
+              <button
+                type="button"
+                onClick={() => setFichaAtiva(null)}
+                className="flex items-center gap-1 text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 px-2.5 sm:px-3 py-1.5 rounded-lg shrink-0"
+              >
+                <ArrowLeft className="w-4 h-4" /> Fichas
+              </button>
+            )}
+          </div>
+
           <div className="flex flex-wrap items-center gap-2">
             {ehMestre && (
               <button
@@ -559,20 +570,6 @@ export default function App() {
               <LogOut className="w-3.5 h-3.5" /> Sair
             </button>
           </div>
-
-          <h1 className="text-2xl font-bold text-amber-400 flex items-center gap-2">
-            <Dices className="w-7 h-7" /> Conto dos Seis
-          </h1>
-
-          {fichaAtiva && (
-            <button
-              type="button"
-              onClick={() => setFichaAtiva(null)}
-              className="flex items-center gap-1 text-sm bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg"
-            >
-              <ArrowLeft className="w-4 h-4" /> Todas as Fichas
-            </button>
-          )}
         </header>
 
         {alertaCombate && (
@@ -590,7 +587,6 @@ export default function App() {
           </div>
         )}
 
-        {/* TELA 1: ESCUDO DO MESTRE OU LISTA DE FICHAS */}
         {modoMestre && !fichaAtiva ? (
           <EscudoMestre
             fichas={fichas}
@@ -600,8 +596,8 @@ export default function App() {
             onEncerrarCombate={dispararEncerramentoCombate}
           />
         ) : !fichaAtiva ? (
-          <div className="space-y-6">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setMostrarAssistente(true)}
@@ -631,13 +627,13 @@ export default function App() {
               )}
             </div>
 
-            <form onSubmit={criarFicha} className="bg-slate-900 p-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row gap-3">
+            <form onSubmit={criarFicha} className="bg-slate-900 p-3.5 sm:p-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row gap-3">
               <input
                 type="text"
                 placeholder={ehMestre ? 'Nome do Personagem, NPC, Criatura ou Minion...' : 'Nome do seu Personagem...'}
                 value={novoNome}
                 onChange={(e) => setNovoNome(e.target.value)}
-                className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-400"
+                className="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-400"
               />
               {ehMestre && (
                 <select
@@ -651,12 +647,12 @@ export default function App() {
                   <option value="MINION">Minion</option>
                 </select>
               )}
-              <button type="submit" className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-4 py-2 rounded-lg flex items-center justify-center gap-1 text-sm">
+              <button type="submit" className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-4 py-2 rounded-lg flex items-center justify-center gap-1 text-sm shrink-0">
                 <Plus className="w-4 h-4" /> Criar Ficha
               </button>
             </form>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {fichas
                 .filter((f) => {
                   if (ehMestre) return true
@@ -668,22 +664,22 @@ export default function App() {
                   <div
                     key={ficha.id}
                     onClick={() => setFichaAtiva(ficha)}
-                    className={`bg-slate-900 hover:bg-slate-800/80 border p-4 rounded-xl cursor-pointer transition ${ficha.oculta ? 'border-amber-500/40 opacity-80' : 'border-slate-800'
+                    className={`bg-slate-900 hover:bg-slate-800/80 border p-4 rounded-xl cursor-pointer transition min-w-0 ${ficha.oculta ? 'border-amber-500/40 opacity-80' : 'border-slate-800'
                       }`}
                   >
                     <div className="flex justify-between items-start gap-2">
-                      <div>
-                        <h2 className="text-lg font-bold flex items-center gap-2">
-                          {ficha.nome}
+                      <div className="min-w-0">
+                        <h2 className="text-lg font-bold flex items-center gap-2 flex-wrap">
+                          <span className="truncate">{ficha.nome}</span>
                           {ficha.oculta && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold shrink-0">
                               Oculta
                             </span>
                           )}
                         </h2>
-                        <p className="text-xs text-slate-400">{ficha.raca} • {ficha.classe} • Nível {ficha.nivel}</p>
+                        <p className="text-xs text-slate-400 truncate">{ficha.raca} • {ficha.classe} • Nível {ficha.nivel}</p>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         {ehMestre && (
                           <>
                             <button
@@ -709,7 +705,7 @@ export default function App() {
                         </span>
                       </div>
                     </div>
-                    <div className="flex gap-4 mt-3 text-xs">
+                    <div className="flex flex-wrap gap-3.5 mt-3 text-xs">
                       <span className="text-rose-400 flex items-center gap-1"><Heart className="w-3.5 h-3.5" /> {ficha.hp_atual}/{ficha.hp_max}</span>
                       <span className="text-sky-400 flex items-center gap-1"><Sparkles className="w-3.5 h-3.5" /> {ficha.pm_atual}/{ficha.pm_max}</span>
                       <span className="text-slate-300 flex items-center gap-1"><Shield className="w-3.5 h-3.5" /> RD {ficha.armadura_total}</span>
@@ -719,12 +715,11 @@ export default function App() {
             </div>
           </div>
         ) : (
-          /* TELA 2: FICHA ATIVA */
-          <div className="space-y-6">
+          <div className="space-y-5 min-w-0">
             {fichaAtiva.tipo === 'JOGADOR' && (
-              <div className="bg-slate-900 border border-amber-500/30 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <Swords className="w-4 h-4 text-amber-400" />
+              <div className="bg-slate-900 border border-amber-500/30 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Swords className="w-4 h-4 text-amber-400 shrink-0" />
                   <span className="font-bold text-amber-300">Iniciativa do Jogador</span>
                   <span className="text-slate-400">(PER {obterAtributoComPadrao(fichaAtiva, 'percepcao')})</span>
                 </div>
@@ -738,7 +733,7 @@ export default function App() {
                     <Dices className="w-3.5 h-3.5" /> Rolar Iniciativa (1d10)
                   </button>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5 flex-1 sm:flex-initial">
                     <input
                       type="number"
                       min="1"
@@ -746,12 +741,12 @@ export default function App() {
                       placeholder="Dado físico"
                       value={iniciativaFisicaInput}
                       onChange={(e) => setIniciativaFisicaInput(e.target.value)}
-                      className="w-24 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-bold text-emerald-300 focus:border-emerald-400 focus:outline-none"
+                      className="w-full sm:w-24 min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-bold text-emerald-300 focus:border-emerald-400 focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => enviarIniciativa(iniciativaFisicaInput, true)}
-                      className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-2.5 py-1.5 rounded-lg"
+                      className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-2.5 py-1.5 rounded-lg shrink-0"
                     >
                       Enviar Físico
                     </button>
@@ -761,19 +756,19 @@ export default function App() {
             )}
 
             {/* Status Rápidos */}
-            <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-4">
-              <div className="flex flex-wrap justify-between items-center gap-2">
-                <div>
-                  <h2 className="text-xl font-bold">{fichaAtiva.nome}</h2>
+            <div className="bg-slate-900 border border-slate-800 p-3.5 sm:p-4 rounded-xl space-y-3.5 min-w-0">
+              <div className="flex flex-wrap justify-between items-start gap-2.5">
+                <div className="min-w-0">
+                  <h2 className="text-xl font-bold truncate">{fichaAtiva.nome}</h2>
                   <p className="text-xs text-slate-400">{fichaAtiva.raca} • {fichaAtiva.classe} • Nível {fichaAtiva.nivel}</p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-1.5 text-xs bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-lg">
                     <Flame className={`w-4 h-4 ${fichaAtiva.desgaste >= 4 ? 'text-red-500' : 'text-orange-400'}`} />
                     <span>Desgaste:</span>
-                    <button type="button" onClick={() => atualizarCampo('desgaste', Math.max(0, fichaAtiva.desgaste - 1))} className="px-2 py-0.5 bg-slate-800 rounded">-</button>
-                    <span className="font-bold">{fichaAtiva.desgaste}</span>
-                    <button type="button" onClick={() => atualizarCampo('desgaste', fichaAtiva.desgaste + 1)} className="px-2 py-0.5 bg-slate-800 rounded">+</button>
+                    <button type="button" onClick={() => atualizarCampo('desgaste', Math.max(0, fichaAtiva.desgaste - 1))} className="px-2 py-0.5 bg-slate-800 rounded font-bold">-</button>
+                    <span className="font-bold min-w-[1rem] text-center">{fichaAtiva.desgaste}</span>
+                    <button type="button" onClick={() => atualizarCampo('desgaste', fichaAtiva.desgaste + 1)} className="px-2 py-0.5 bg-slate-800 rounded font-bold">+</button>
                   </div>
 
                   {ehMestre && (
@@ -790,9 +785,9 @@ export default function App() {
               </div>
 
               {!ehCriaturaAtiva && (
-                <div className="grid grid-cols-3 gap-2 text-xs">
-                  <div className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-1.5">
-                    <span className="text-[11px] text-slate-400 font-semibold">Peso</span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 flex items-center justify-between gap-2 min-w-0">
+                    <span className="text-[11px] text-slate-400 font-semibold shrink-0">Peso</span>
                     <input
                       key={`peso-${fichaAtiva.id}-${fichaAtiva.peso ?? ''}`}
                       type="text"
@@ -800,12 +795,12 @@ export default function App() {
                       defaultValue={fichaAtiva.peso ?? ''}
                       onBlur={(e) => atualizarCampo('peso', e.target.value.trim() || null)}
                       onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
-                      className="w-20 bg-transparent text-right font-semibold text-slate-200 focus:border-b focus:border-amber-400 focus:outline-none"
+                      className="w-full max-w-[7.5rem] min-w-0 bg-transparent text-right font-semibold text-slate-200 focus:border-b focus:border-amber-400 focus:outline-none"
                     />
                   </div>
 
-                  <div className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-1.5">
-                    <span className="text-[11px] text-slate-400 font-semibold">Altura</span>
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 flex items-center justify-between gap-2 min-w-0">
+                    <span className="text-[11px] text-slate-400 font-semibold shrink-0">Altura</span>
                     <input
                       key={`altura-${fichaAtiva.id}-${fichaAtiva.altura ?? ''}`}
                       type="text"
@@ -813,12 +808,12 @@ export default function App() {
                       defaultValue={fichaAtiva.altura ?? ''}
                       onBlur={(e) => atualizarCampo('altura', e.target.value.trim() || null)}
                       onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
-                      className="w-20 bg-transparent text-right font-semibold text-slate-200 focus:border-b focus:border-amber-400 focus:outline-none"
+                      className="w-full max-w-[7.5rem] min-w-0 bg-transparent text-right font-semibold text-slate-200 focus:border-b focus:border-amber-400 focus:outline-none"
                     />
                   </div>
 
-                  <div className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-1.5">
-                    <span className="text-[11px] text-slate-400 font-semibold">Idade</span>
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 flex items-center justify-between gap-2 min-w-0">
+                    <span className="text-[11px] text-slate-400 font-semibold shrink-0">Idade</span>
                     <input
                       key={`idade-${fichaAtiva.id}-${fichaAtiva.idade ?? ''}`}
                       type="number"
@@ -830,7 +825,7 @@ export default function App() {
                         atualizarCampo('idade', val === '' ? null : Math.max(0, Number(val) || 0))
                       }}
                       onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
-                      className="w-16 bg-transparent text-right font-semibold text-slate-200 focus:border-b focus:border-amber-400 focus:outline-none"
+                      className="w-20 min-w-0 bg-transparent text-right font-semibold text-slate-200 focus:border-b focus:border-amber-400 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -842,13 +837,13 @@ export default function App() {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* HP */}
-                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
-                  <div className="text-xs text-rose-400 font-semibold mb-1">Vida (HP)</div>
-                  <div className="flex items-center justify-between">
-                    <button type="button" onClick={() => atualizarCampo('hp_atual', Math.max(0, fichaAtiva.hp_atual - 1))} className="px-2.5 py-1 bg-slate-800 rounded font-bold">-</button>
-                    <div className="flex items-center gap-1">
+                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 min-w-0">
+                  <div className="text-xs text-rose-400 font-semibold mb-1.5">Vida (HP)</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <button type="button" onClick={() => atualizarCampo('hp_atual', Math.max(0, fichaAtiva.hp_atual - 1))} className="px-3 py-1.5 bg-slate-800 rounded font-bold shrink-0">-</button>
+                    <div className="flex items-center justify-center gap-1.5 min-w-0">
                       <input
                         key={`hp-atual-${fichaAtiva.hp_atual}`}
                         type="number"
@@ -859,21 +854,21 @@ export default function App() {
                           })
                         }
                         onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
-                        className="w-20 bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-center font-bold text-rose-400 focus:border-rose-400 focus:outline-none"
+                        className="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-center font-bold text-rose-400 focus:border-rose-400 focus:outline-none"
                       />
-                      <span className="text-slate-500">/</span>
-                      <span className="text-slate-400 text-sm font-semibold">{fichaAtiva.hp_max}</span>
+                      <span className="text-slate-500 text-xs">/</span>
+                      <span className="text-slate-300 text-xs font-semibold">{fichaAtiva.hp_max}</span>
                     </div>
-                    <button type="button" onClick={() => atualizarCampo('hp_atual', Math.min(fichaAtiva.hp_max, fichaAtiva.hp_atual + 1))} className="px-2.5 py-1 bg-slate-800 rounded font-bold">+</button>
+                    <button type="button" onClick={() => atualizarCampo('hp_atual', Math.min(fichaAtiva.hp_max, fichaAtiva.hp_atual + 1))} className="px-3 py-1.5 bg-slate-800 rounded font-bold shrink-0">+</button>
                   </div>
                 </div>
 
                 {/* Mana */}
-                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
-                  <div className="text-xs text-sky-400 font-semibold mb-1">Mana (PM)</div>
-                  <div className="flex items-center justify-between">
-                    <button type="button" onClick={() => atualizarCampo('pm_atual', Math.max(0, fichaAtiva.pm_atual - 1))} className="px-2.5 py-1 bg-slate-800 rounded font-bold">-</button>
-                    <div className="flex items-center gap-1">
+                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 min-w-0">
+                  <div className="text-xs text-sky-400 font-semibold mb-1.5">Mana (PM)</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <button type="button" onClick={() => atualizarCampo('pm_atual', Math.max(0, fichaAtiva.pm_atual - 1))} className="px-3 py-1.5 bg-slate-800 rounded font-bold shrink-0">-</button>
+                    <div className="flex items-center justify-center gap-1.5 min-w-0">
                       <input
                         key={`pm-atual-${fichaAtiva.pm_atual}`}
                         type="number"
@@ -884,12 +879,12 @@ export default function App() {
                           })
                         }
                         onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
-                        className="w-20 bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-center font-bold text-sky-400 focus:border-sky-400 focus:outline-none"
+                        className="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-center font-bold text-sky-400 focus:border-sky-400 focus:outline-none"
                       />
-                      <span className="text-slate-500">/</span>
-                      <span className="text-slate-400 text-sm font-semibold">{fichaAtiva.pm_max}</span>
+                      <span className="text-slate-500 text-xs">/</span>
+                      <span className="text-slate-300 text-xs font-semibold">{fichaAtiva.pm_max}</span>
                     </div>
-                    <button type="button" onClick={() => atualizarCampo('pm_atual', Math.min(fichaAtiva.pm_max, fichaAtiva.pm_atual + 1))} className="px-2.5 py-1 bg-slate-800 rounded font-bold">+</button>
+                    <button type="button" onClick={() => atualizarCampo('pm_atual', Math.min(fichaAtiva.pm_max, fichaAtiva.pm_atual + 1))} className="px-3 py-1.5 bg-slate-800 rounded font-bold shrink-0">+</button>
                   </div>
                 </div>
               </div>
@@ -905,7 +900,6 @@ export default function App() {
                 </p>
               )}
 
-              {/* Régua de Dificuldade */}
               <div className="flex items-center gap-2 text-xs flex-wrap">
                 <span className="text-slate-400">Dificuldade do teste:</span>
                 {[
@@ -925,19 +919,18 @@ export default function App() {
                 ))}
               </div>
 
-              {/* Grade de Atributos com Input Manual */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3">
                 {ATRIBUTOS_TESTAVEIS.map(({ key, label, fixo }) => {
                   const valor = obterAtributoComPadrao(fichaAtiva, key)
                   return (
                     <div
                       key={key}
-                      className={`bg-slate-900 border rounded-xl p-3 flex flex-col items-center gap-2 ${fixo ? 'border-slate-700/80 bg-slate-900/60' : 'border-slate-800'
+                      className={`bg-slate-900 border rounded-xl p-3 flex flex-col items-center gap-2 min-w-0 ${fixo ? 'border-slate-700/80 bg-slate-900/60' : 'border-slate-800'
                         }`}
                     >
                       <span className="text-xs font-semibold text-slate-400">{label}</span>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => atualizarAtributo(key, valor - 1)}
@@ -953,7 +946,7 @@ export default function App() {
                           defaultValue={valor}
                           onBlur={(e) => atualizarAtributo(key, e.target.value)}
                           onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
-                          className="w-14 bg-slate-950 border border-slate-700 rounded-lg py-1 text-center text-base font-bold text-slate-100 focus:border-amber-400 focus:outline-none"
+                          className="w-12 sm:w-14 bg-slate-950 border border-slate-700 rounded-lg py-1 text-center text-sm sm:text-base font-bold text-slate-100 focus:border-amber-400 focus:outline-none"
                         />
                         <button
                           type="button"
@@ -983,7 +976,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* DETALHES EXCLUSIVOS DE CRIATURA vs ABAS DE JOGADOR/NPC */}
             {ehCriaturaAtiva ? (
               <FichaCriaturaDetalhes
                 ficha={fichaAtiva}
@@ -993,7 +985,6 @@ export default function App() {
               />
             ) : (
               <>
-                {/* Barra de Abas da Ficha */}
                 <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-6 gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
                   {[
                     { id: 'CLASSE', label: 'Classe' },
@@ -1068,7 +1059,6 @@ export default function App() {
           </div>
         )}
 
-        {/* HISTÓRICO DE ROLAGENS AO VIVO (FICHA ATIVA OU ESCUDO DO MESTRE) */}
         {mostrarFeedMesa && (
           <section className="mt-8 border-t border-slate-800 pt-5">
             <div
@@ -1103,13 +1093,13 @@ export default function App() {
                   </p>
                 ) : (
                   rolagens.map((r) => (
-                    <div key={r.id} className="bg-slate-900 border border-slate-800 px-3 py-2 rounded-lg flex items-center justify-between text-xs">
-                      <div>
+                    <div key={r.id} className="bg-slate-900 border border-slate-800 px-3 py-2 rounded-lg flex items-center justify-between gap-2 text-xs">
+                      <div className="min-w-0">
                         <span className="font-bold text-slate-200">{r.personagem_nome}</span>
                         <span className="text-slate-400"> rolou {r.tipo_teste}</span>
-                        <p className="text-[11px] text-slate-500">{r.detalhes}</p>
+                        <p className="text-[11px] text-slate-500 truncate">{r.detalhes}</p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         <span className="text-base font-bold bg-slate-950 px-2.5 py-1 rounded border border-slate-700">{r.dado_rolado}</span>
                         <span className={`font-bold px-2 py-0.5 rounded ${estiloResultadoBadge(r.resultado)}`}>
                           {r.resultado.replace('_', ' ')}
@@ -1123,13 +1113,12 @@ export default function App() {
           </section>
         )}
 
-        {/* BANNER FLUTUANTE DE DESTAQUE PARA QUALQUER ROLAGEM / AÇÃO */}
         {rolagemDestaque && (() => {
           const tipoTesteStr = String(rolagemDestaque.tipo_teste || '')
           const dadoStr = String(rolagemDestaque.dado_rolado ?? '')
 
           const ehAcaoMagia =
-            tipoTesteStr.toLowerCase().startsWith('magia:') || /pm/i.test(dadoStr)
+            tipoTesteStr.toLowerCase().startsWith('magia:') || / pm /i.test(dadoStr)
           const ehAcaoDano =
             tipoTesteStr.toLowerCase().startsWith('dano arma/item:') ||
             tipoTesteStr.toLowerCase().startsWith('ataque:')
@@ -1199,7 +1188,7 @@ export default function App() {
               `}</style>
 
               <div className="flex items-start justify-between gap-2">
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className={`text-[10px] font-bold uppercase tracking-wider ${
@@ -1220,7 +1209,7 @@ export default function App() {
                       {badgeTexto}
                     </span>
                   </div>
-                  <p className="text-sm font-bold text-slate-100">
+                  <p className="text-sm font-bold text-slate-100 truncate">
                     {rolagemDestaque.personagem_nome}{' '}
                     <span className="font-normal text-slate-300">• {rolagemDestaque.tipo_teste}</span>
                   </p>

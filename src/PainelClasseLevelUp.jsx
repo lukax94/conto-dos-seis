@@ -43,6 +43,13 @@ function nivelGanhaHabilidadePersonalizada(infoNivel) {
   )
 }
 
+function extrairCustoPmClasse(texto) {
+  if (!texto) return 0
+  const match = String(texto).match(/(\d+)\s*PM/i)
+  if (!match) return 0
+  return Math.max(0, Number(match[1]) || 0)
+}
+
 export default function PainelClasseLevelUp({ ficha, aoAtualizarFicha }) {
   const xpAtual = Math.max(0, Number(ficha.xp ?? 0) || 0)
   const pmAtual = Math.max(0, Number(ficha.pm_atual ?? 0) || 0)
@@ -62,7 +69,7 @@ export default function PainelClasseLevelUp({ ficha, aoAtualizarFicha }) {
   )
   const [atributosEscolhidos, setAtributosEscolhidos] = useState([])
   const [salvando, setSalvando] = useState(false)
-  const [usandoHabId, setUsandoHabId] = useState(null)
+  const [usandoHabKey, setUsandoHabKey] = useState(null)
   const [xpInput, setXpInput] = useState(String(xpAtual))
   const [salvandoXp, setSalvandoXp] = useState(false)
   const [levelUpPorXp, setLevelUpPorXp] = useState(false)
@@ -148,21 +155,21 @@ export default function PainelClasseLevelUp({ ficha, aoAtualizarFicha }) {
     aoAtualizarFicha?.({ subclasse: novoCaminho })
   }
 
-  async function usarHabilidadePersonalizada(hab) {
-    const custoPm = Math.max(0, Number(hab.custo_pm ?? hab.custoPm ?? 0) || 0)
-    if (custoPm > 0 && pmAtual < custoPm) return
+  async function executarUsoHabilidade({ chave, nome, custoPm, tipoAcao, atributoChave, descricao }) {
+    const custo = Math.max(0, Number(custoPm) || 0)
+    if (custo > 0 && pmAtual < custo) return
 
-    const novoPm = Math.max(0, pmAtual - custoPm)
-    setUsandoHabId(hab.id)
+    const novoPm = Math.max(0, pmAtual - custo)
+    setUsandoHabKey(chave)
 
-    if (custoPm > 0) {
+    if (custo > 0) {
       const { error } = await supabase
         .from('fichas')
         .update({ pm_atual: novoPm })
         .eq('id', ficha.id)
 
       if (error) {
-        setUsandoHabId(null)
+        setUsandoHabKey(null)
         alert('Erro ao descontar PM: ' + error.message)
         return
       }
@@ -173,15 +180,38 @@ export default function PainelClasseLevelUp({ ficha, aoAtualizarFicha }) {
       {
         ficha_id: ficha.id,
         personagem_nome: ficha.nome,
-        tipo_teste: `Habilidade: ${hab.nome}`,
-        dado_rolado: custoPm > 0 ? `-${custoPm} PM` : '0 PM',
+        tipo_teste: `Habilidade: ${nome}`,
+        dado_rolado: custo > 0 ? `-${custo} PM` : '0 PM',
         alvo: null,
         resultado: 'SUCESSO',
-        detalhes: `${hab.tipo_acao || 'Ação'} (${hab.atributo_chave || 'classe'}) • PM restante: ${novoPm}/${ficha.pm_max ?? novoPm}${hab.descricao ? ` — ${hab.descricao}` : ''}`,
+        detalhes: `${tipoAcao || 'Ação'} (${atributoChave || 'classe'}) • PM restante: ${novoPm}/${ficha.pm_max ?? novoPm}${descricao ? ` — ${descricao}` : ''}`,
       },
     ])
 
-    setUsandoHabId(null)
+    setUsandoHabKey(null)
+  }
+
+  async function usarHabilidadePersonalizada(hab) {
+    await executarUsoHabilidade({
+      chave: `custom-${hab.id}`,
+      nome: hab.nome,
+      custoPm: hab.custo_pm ?? hab.custoPm ?? 0,
+      tipoAcao: hab.tipo_acao || 'Ação',
+      atributoChave: hab.atributo_chave || 'classe',
+      descricao: hab.descricao || '',
+    })
+  }
+
+  async function usarHabilidadeClasse(nomeClasse, nv, info, texto) {
+    const custoPm = extrairCustoPmClasse(texto)
+    await executarUsoHabilidade({
+      chave: `classe-${nomeClasse}-${nv}`,
+      nome: `${info.titulo} (${nomeClasse} Nv. ${nv})`,
+      custoPm,
+      tipoAcao: 'Classe',
+      atributoChave: nomeClasse,
+      descricao: texto,
+    })
   }
 
   async function removerHabilidadePersonalizada(habId) {
@@ -318,24 +348,55 @@ export default function PainelClasseLevelUp({ ficha, aoAtualizarFicha }) {
               ? info.porCaminho[subclasseAtiva]
               : info.descricao
           const temHabCustom = nivelGanhaHabilidadePersonalizada(info)
+          const custoPmClasse = extrairCustoPmClasse(texto)
+          const semManaClasse = custoPmClasse > 0 && pmAtual < custoPmClasse
+          const chaveUsoClasse = `classe-${nomeClasse}-${nv}`
 
           return (
             <div key={nv} className="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-xs font-bold text-amber-400">
-                  Nível {nv} — {info.titulo}
-                </span>
-                {temHabCustom && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-bold text-amber-400">
+                    Nível {nv} — {info.titulo}
+                  </span>
+                  {custoPmClasse > 0 && (
+                    <span className="text-[10px] px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 font-semibold">
+                      {custoPmClasse} PM
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <button
                     type="button"
-                    onClick={() => abrirAssistenteNova(Number(nv))}
-                    className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 flex items-center gap-1"
+                    disabled={semManaClasse || usandoHabKey === chaveUsoClasse}
+                    onClick={() => usarHabilidadeClasse(nomeClasse, nv, info, texto)}
+                    className={`text-[11px] font-bold px-2.5 py-1 rounded-lg transition ${
+                      semManaClasse
+                        ? 'bg-slate-800 text-slate-500 cursor-not-allowed opacity-60'
+                        : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                    }`}
                   >
-                    <Plus className="w-3 h-3" /> Registrar Habilidade do Nível
+                    {usandoHabKey === chaveUsoClasse ? 'Usando...' : 'Usar'}
                   </button>
-                )}
+
+                  {temHabCustom && (
+                    <button
+                      type="button"
+                      onClick={() => abrirAssistenteNova(Number(nv))}
+                      className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 flex items-center gap-1"
+                    >
+                      <Plus className="w-3 h-3" /> Registrar Habilidade do Nível
+                    </button>
+                  )}
+                </div>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">{texto}</p>
+              {semManaClasse && (
+                <p className="text-[11px] text-rose-400 font-semibold">
+                  PM insuficiente (precisa de {custoPmClasse} PM)
+                </p>
+              )}
             </div>
           )
         })}
@@ -431,6 +492,7 @@ export default function PainelClasseLevelUp({ ficha, aoAtualizarFicha }) {
             {habilidadesCustom.map((hab) => {
               const custoPm = Math.max(0, Number(hab.custo_pm ?? hab.custoPm ?? 0) || 0)
               const semMana = custoPm > 0 && pmAtual < custoPm
+              const chaveUsoCustom = `custom-${hab.id}`
               return (
                 <div
                   key={hab.id}
@@ -466,7 +528,7 @@ export default function PainelClasseLevelUp({ ficha, aoAtualizarFicha }) {
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
-                      disabled={semMana || usandoHabId === hab.id}
+                      disabled={semMana || usandoHabKey === chaveUsoCustom}
                       onClick={() => usarHabilidadePersonalizada(hab)}
                       className={`text-xs font-bold px-3 py-1.5 rounded-lg transition ${
                         semMana
@@ -474,7 +536,7 @@ export default function PainelClasseLevelUp({ ficha, aoAtualizarFicha }) {
                           : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
                       }`}
                     >
-                      {usandoHabId === hab.id ? 'Usando...' : 'Usar'}
+                      {usandoHabKey === chaveUsoCustom ? 'Usando...' : 'Usar'}
                     </button>
                     <button
                       type="button"
