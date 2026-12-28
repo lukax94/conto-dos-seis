@@ -27,6 +27,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const [movendoMapa, setMovendoMapa] = useState(null)
   const [criandoMapa, setCriandoMapa] = useState(false)
+  const [gavetaAberta, setGavetaAberta] = useState(false)
   const [nomeNovoMapa, setNomeNovoMapa] = useState('')
   const areaRef = useRef(null)
 
@@ -234,7 +235,38 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
           ⚔️ Modo de combate ativo
         </div>
       )}
-      {fichaCompacta && (
+      <button type="button" onClick={() => setGavetaAberta(!gavetaAberta)}
+        className="absolute top-1/2 -translate-y-1/2 right-0 z-20 bg-amber-500 text-slate-950 font-black rounded-l-xl px-2 py-4 text-xs [writing-mode:vertical-rl]">
+        {somenteLeitura ? 'Minha ficha' : 'Escudo do Mestre'}
+      </button>
+      {gavetaAberta && (
+        <div className="absolute top-0 right-0 bottom-0 z-10 w-[min(420px,92vw)] bg-slate-900/97 border-l border-slate-700 p-4 overflow-auto shadow-2xl">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-amber-300 font-bold">{somenteLeitura ? 'Minha ficha' : 'Escudo do Mestre'}</h3>
+            <button type="button" onClick={() => setGavetaAberta(false)} className="text-slate-300 hover:text-white"><X className="w-5 h-5" /></button>
+          </div>
+          {somenteLeitura && fichaCompacta && (
+            <div className="text-sm text-slate-200 space-y-1">
+              <p className="font-bold text-amber-300 text-lg">{fichaCompacta.nome}</p>
+              <p className="text-slate-400">{fichaCompacta.classe || ''} {fichaCompacta.nivel ? `• Nível ${fichaCompacta.nivel}` : ''}</p>
+              {Object.entries(fichaCompacta.atributos || {}).map(([k, v]) => (
+                <p key={k} className="flex justify-between border-b border-slate-800 py-1"><span className="capitalize">{k}</span><strong>{typeof v === 'object' ? (v?.valor ?? v?.atual ?? JSON.stringify(v)) : v}</strong></p>
+              ))}
+            </div>
+          )}
+          {!somenteLeitura && (
+            <div className="text-sm text-slate-200 space-y-1">
+              {emCombate && <p className="text-orange-300 font-bold">⚔️ Combate ativo</p>}
+              {fichas.map((f) => (
+                <p key={f.id} className="flex justify-between gap-2 py-1.5 border-b border-slate-800">
+                  <span className="truncate">{f.nome}</span><span className="text-slate-400 shrink-0">{f.tipo}</span>
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {false && fichaCompacta && (
         <div className="absolute bottom-12 left-3 z-10 bg-slate-900/90 border border-slate-700 rounded-2xl p-3 text-xs text-slate-200 w-52 backdrop-blur">
           <p className="font-bold text-amber-300 text-sm">{fichaCompacta.nome}</p>
           <p className="text-slate-400">{fichaCompacta.classe || ''} {fichaCompacta.nivel ? `• Nível ${fichaCompacta.nivel}` : ''}</p>
@@ -260,7 +292,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
           </div>
         </div>
       )}
-      {!somenteLeitura && (
+      {false && !somenteLeitura && (
         <div className="absolute bottom-12 right-3 z-10 bg-slate-900/90 border border-slate-700 rounded-2xl p-3 text-xs text-slate-200 w-56 backdrop-blur max-h-64 overflow-auto">
           <p className="font-bold text-amber-300 text-sm mb-1">🛡️ Escudo compacto</p>
           {fichas.slice(0, 10).map((f) => (
