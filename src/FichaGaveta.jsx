@@ -8,7 +8,7 @@ import PainelClasseLevelUp from './PainelClasseLevelUp'
 import PainelSobrevivencia from './PainelSobrevivencia'
 
 // Ficha do jogador para a gaveta do mapa: mesmas abas/componentes da tela da ficha.
-export default function FichaGaveta({ ficha, aoAtualizarFicha, aoEnviarIniciativa, iniciativaBase = 0 }) {
+export default function FichaGaveta({ ficha, aoAtualizarFicha, aoEnviarIniciativa, iniciativaBase = 0, ehMeuTurno = false }) {
   const [aba, setAba] = useState('ATRIBUTOS')
   const [dadoFisico, setDadoFisico] = useState('')
   if (!ficha) return <p className="text-slate-400 text-sm">Abra uma ficha para vê-la aqui.</p>
@@ -22,7 +22,8 @@ export default function FichaGaveta({ ficha, aoAtualizarFicha, aoEnviarIniciativ
     { id: 'ANOTACOES', rotulo: 'Anotações' },
   ]
   return (
-    <div className="space-y-3">
+    <div className={`space-y-3 rounded-2xl p-2 ${ehMeuTurno ? 'turno-atual border-2 border-amber-400 bg-amber-500/10' : ''}`}>
+      {ehMeuTurno && <p className="text-amber-300 font-black text-center">⚔️ É o seu turno!</p>}
       <div>
         <p className="font-bold text-amber-300 text-lg">{ficha.nome}</p>
         <p className="text-slate-400 text-sm">{ficha.classe || ''} {ficha.nivel ? `• Nível ${ficha.nivel}` : ''}</p>

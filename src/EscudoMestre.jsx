@@ -224,6 +224,12 @@ export default function EscudoMestre({
 
   const itemTurnoAtual = combateIniciado && combate.length > 0 ? combate[turnoIndex] : null
   const fichaTurnoAtual = itemTurnoAtual ? obterFichaPorId(itemTurnoAtual.fichaId) : null
+
+  useEffect(() => {
+    if (!combateIniciado || !itemTurnoAtual) return
+    const canal = supabase.channel('combate-iniciativa')
+    canal.send({ type: 'broadcast', event: 'TURNO_ATUAL', payload: { fichaId: itemTurnoAtual.fichaId } })
+  }, [combateIniciado, itemTurnoAtual?.fichaId])
   const mostrarPainelTurnoUnitario =
     Boolean(combateIniciado && fichaTurnoAtual && fichaTurnoAtual.tipo !== 'JOGADOR')
 

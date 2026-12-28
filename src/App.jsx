@@ -103,6 +103,7 @@ export default function App() {
   const [abaAtiva, setAbaAtiva] = useState('ATRIBUTOS')
   const [feedAberto, setFeedAberto] = useState(true)
   const [alertaCombate, setAlertaCombate] = useState(false)
+  const [turnoFichaId, setTurnoFichaId] = useState(null)
   const [iniciativaFisicaInput, setIniciativaFisicaInput] = useState('')
   const [iniciativasRecebidas, setIniciativasRecebidas] = useState({})
 
@@ -223,6 +224,9 @@ export default function App() {
       })
       .on('broadcast', { event: 'COMBATE_ENCERRADO' }, () => {
         setAlertaCombate(false)
+      })
+      .on('broadcast', { event: 'TURNO_ATUAL' }, ({ payload }) => {
+        setTurnoFichaId(payload?.fichaId || null)
       })
       .on('broadcast', { event: 'INICIATIVA_ENVIADA' }, ({ payload }) => {
         if (!payload?.fichaId || payload.iniciativa === undefined || payload.iniciativa === null) return
@@ -1376,7 +1380,7 @@ export default function App() {
         )}
 
         {mostrarMapa && (<MapaHex aoFechar={() => setMostrarMapa(false)} fichas={fichas} somenteLeitura={!ehMestre} meuPersonagem={fichaAtiva ? { id: fichaAtiva.id, nome: fichaAtiva.nome } : null} emCombate={alertaCombate} fichaCompacta={fichaAtiva}
-            fichaCompleta={fichaAtiva ? <FichaGaveta ficha={fichaAtiva} aoAtualizarFicha={(campos) => setFichaAtiva((prev) => ({ ...prev, ...campos }))} aoEnviarIniciativa={enviarIniciativa} iniciativaBase={obterAtributoComPadrao(fichaAtiva, 'iniciativa')} /> : null}
+            fichaCompleta={fichaAtiva ? <FichaGaveta ficha={fichaAtiva} aoAtualizarFicha={(campos) => setFichaAtiva((prev) => ({ ...prev, ...campos }))} aoEnviarIniciativa={enviarIniciativa} ehMeuTurno={turnoFichaId === fichaAtiva.id} iniciativaBase={obterAtributoComPadrao(fichaAtiva, 'iniciativa')} /> : null}
             escudoCompleto={ehMestre ? (
               <EscudoMestre fichas={fichas} aoAbrirFicha={(ficha) => { setFichaAtiva(ficha); setMostrarMapa(false) }}
                 iniciativasRecebidas={iniciativasRecebidas}
