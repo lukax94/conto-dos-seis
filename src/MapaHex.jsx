@@ -157,7 +157,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
   return (
     <div className="fixed inset-0 z-[100] bg-slate-950 flex flex-col">
       <div className="flex flex-wrap items-center gap-2 p-3 border-b border-slate-700">
-        <h2 className="text-amber-300 font-bold mr-2">Mapa da Mesa (protótipo)</h2>
+        <h2 className="text-amber-300 font-bold mr-2">Mapa da Mesa</h2>
         {mapas.map((m, i) => (
           <button key={i} type="button" onClick={() => setMapaAtivo(i)}
             className={`text-xs font-bold px-2.5 py-1.5 rounded-lg border ${i === mapaAtivo ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-slate-800 text-amber-300 border-slate-700'}`}>
