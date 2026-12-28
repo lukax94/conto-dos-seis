@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { supabase } from './supabaseClient'
 import { X, Upload, Plus, Trash2 } from 'lucide-react'
 
 // Protótipo de mapa com grid hexagonal (estilo Roll20), estado local.
@@ -28,6 +29,49 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
   const [movendoMapa, setMovendoMapa] = useState(null)
   const [criandoMapa, setCriandoMapa] = useState(false)
   const [gavetaAberta, setGavetaAberta] = useState(false)
+  const [sincronizado, setSincronizado] = useState(false)
+
+  // Fase 2: carrega mapas/tokens do Supabase e escuta realtime.
+  // Se as tabelas ainda não existirem, segue local sem quebrar.
+  useEffect(() => {
+    let ativo = true
+    async function carregar() {
+      const { data: mapasDb, error } = await supabase.from('mapas_mesa').select('*').order('criado_em')
+      if (error || !ativo) return
+      const { data: tokensDb } = await supabase.from('tokens_mapa').select('*')
+      if (!ativo) return
+      if (mapasDb?.length) {
+        setMapas(mapasDb.map((m) => ({
+          id: m.id, nome: m.nome, imagem: m.imagem_url, orientacao: m.orientacao,
+          tamanho: m.tamanho, offsetX: m.offset_x, offsetY: m.offset_y,
+          tokens: (tokensDb || []).filter((t) => t.mapa_id === m.id)
+            .map((t) => ({ id: t.id, nome: t.nome, fichaId: t.ficha_id, avatar: t.avatar_url, q: t.q, r: t.r })),
+        })))
+        const idxAtivo = mapasDb.findIndex((m) => m.ativo)
+        if (idxAtivo >= 0) setMapaAtivo(idxAtivo)
+      }
+      setSincronizado(true)
+    }
+    carregar()
+    const canal = supabase.channel('mapa-mesa')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'mapas_mesa' }, carregar)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tokens_mapa' }, carregar)
+      .subscribe()
+    return () => { ativo = false; supabase.removeChannel(canal) }
+  }, [])
+
+  // Salva posição do token ao soltar (jogador: só o dele; mestre: qualquer um)
+  async function salvarToken(token) {
+    if (!sincronizado || !mapa.id) return
+    if (token.id) {
+      await supabase.from('tokens_mapa').update({ q: token.q, r: token.r, atualizado_em: new Date().toISOString() }).eq('id', token.id)
+    } else {
+      const { data } = await supabase.from('tokens_mapa')
+        .insert({ mapa_id: mapa.id, ficha_id: token.fichaId || null, nome: token.nome, q: token.q, r: token.r })
+        .select().single()
+      if (data) setTokens((prev) => prev.map((t) => (t === token ? { ...t, id: data.id } : t)))
+    }
+  }
   const [nomeNovoMapa, setNomeNovoMapa] = useState('')
   const areaRef = useRef(null)
 
@@ -200,7 +244,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
       <div className="flex-1 overflow-hidden cursor-grab active:cursor-grabbing touch-none"
         onWheel={aoRodar}
         onPointerMove={aoMoverMapa}
-        onPointerUp={() => { setArrastando(null); setMovendoMapa(null) }}
+        onPointerUp={() => { if (arrastando !== null && tokens[arrastando]) salvarToken(tokens[arrastando]); setArrastando(null); setMovendoMapa(null) }}
         onPointerLeave={() => { setArrastando(null); setMovendoMapa(null) }}
         onPointerDown={(e) => { if (e.target === e.currentTarget || e.target.tagName === 'svg' || e.target.tagName === 'polygon' || e.target.tagName === 'IMG') setMovendoMapa({ x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y }) }}>
         <div ref={areaRef} className="relative origin-top-left" style={{ width: 2400, height: 1600, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
@@ -305,7 +349,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
         </div>
       )}
       <p className="text-[11px] text-slate-400 p-2 border-t border-slate-800">
-        Protótipo local: ajuste célula/X/Y até o grid casar com a imagem, arraste os tokens (encaixam no hexágono), clique duplo num token remove. Sincronização entre jogadores entra na próxima fase.
+        {sincronizado ? 'Sincronizado com a mesa. ' : 'Modo local (rode supabase/mapa.sql para sincronizar). '}Ajuste célula/X/Y até o grid casar com a imagem, arraste os tokens (encaixam no hexágono), clique duplo num token remove. Sincronização entre jogadores entra na próxima fase.
       </p>
     </div>
   )
