@@ -21,6 +21,7 @@ import AnotacoesFicha from './AnotacoesFicha'
 import AssistentePericia from './AssistentePericia'
 import AssistenteMagia from './AssistenteMagia'
 import ManualRegras from './ManualRegras'
+import MapaHex from './MapaHex'
 
 const ATRIBUTOS_TESTAVEIS = [
   { key: 'forca', label: 'Força' },
@@ -91,6 +92,7 @@ export default function App() {
   const [abrirAssistentePericia, setAbrirAssistentePericia] = useState(false)
   const [abrirAssistenteMagia, setAbrirAssistenteMagia] = useState(false)
   const [mostrarManual, setMostrarManual] = useState(false)
+  const [mostrarMapa, setMostrarMapa] = useState(false)
   const [temaClaro, setTemaClaro] = useState(() => localStorage.getItem('conto-tema') === 'claro')
   useEffect(() => {
     document.documentElement.classList.toggle('light', temaClaro)
@@ -606,6 +608,15 @@ export default function App() {
               title="Alternar tema claro/escuro"
             >
               {temaClaro ? '🌙 Escuro' : '☀️ Claro'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMostrarMapa(true)}
+              className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700"
+              title="Abrir mapa hexagonal da mesa"
+            >
+              🗺️ Mapa
             </button>
 
             <button
@@ -1362,6 +1373,8 @@ export default function App() {
             }}
           />
         )}
+
+        {mostrarMapa && (<MapaHex aoFechar={() => setMostrarMapa(false)} fichas={fichas} />)}
 
         {mostrarManual && (
           <ManualRegras aoFechar={() => setMostrarManual(false)} />

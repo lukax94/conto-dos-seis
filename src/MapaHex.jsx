@@ -1,0 +1,150 @@
+import { useMemo, useRef, useState } from 'react'
+import { X, Upload, Plus, Trash2 } from 'lucide-react'
+
+// Protótipo de mapa com grid hexagonal (estilo Roll20), estado local.
+// Orientações: 'ponta' (pointy-top) e 'lado' (flat-top).
+export default function MapaHex({ aoFechar, fichas = [] }) {
+  const [imagem, setImagem] = useState(null)
+  const [orientacao, setOrientacao] = useState('ponta')
+  const [tamanho, setTamanho] = useState(40)
+  const [offsetX, setOffsetX] = useState(0)
+  const [offsetY, setOffsetY] = useState(0)
+  const [zoom, setZoom] = useState(1)
+  const [tokens, setTokens] = useState([])
+  const [arrastando, setArrastando] = useState(null)
+  const areaRef = useRef(null)
+
+  const SQ3 = Math.sqrt(3)
+  function centro(q, r) {
+    if (orientacao === 'ponta') {
+      return { x: offsetX + tamanho * SQ3 * (q + r / 2), y: offsetY + tamanho * 1.5 * r }
+    }
+    return { x: offsetX + tamanho * 1.5 * q, y: offsetY + tamanho * SQ3 * (r + q / 2) }
+  }
+  function pixelParaHex(x, y) {
+    const px = x - offsetX
+    const py = y - offsetY
+    let q, r
+    if (orientacao === 'ponta') {
+      q = ((SQ3 / 3) * px - py / 3) / tamanho
+      r = ((2 / 3) * py) / tamanho
+    } else {
+      q = ((2 / 3) * px) / tamanho
+      r = ((-px / 3) + (SQ3 / 3) * py) / tamanho
+    }
+    // arredondamento axial
+    const s = -q - r
+    let rq = Math.round(q), rr = Math.round(r), rs = Math.round(s)
+    const dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s)
+    if (dq > dr && dq > ds) rq = -rr - rs
+    else if (dr > ds) rr = -rq - rs
+    return { q: rq, r: rr }
+  }
+  function pontosHex(cx, cy) {
+    const pts = []
+    for (let i = 0; i < 6; i++) {
+      const ang = (Math.PI / 180) * (60 * i - (orientacao === 'ponta' ? 90 : 0))
+      pts.push(`${cx + tamanho * Math.cos(ang)},${cy + tamanho * Math.sin(ang)}`)
+    }
+    return pts.join(' ')
+  }
+
+  const hexes = useMemo(() => {
+    const lista = []
+    for (let r = -2; r < 30; r++) {
+      for (let q = -2; q < 30; q++) {
+        const c = centro(q, r)
+        if (c.x < -80 || c.y < -80 || c.x > 1700 || c.y > 1100) continue
+        lista.push({ q, r, ...c })
+      }
+    }
+    return lista
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orientacao, tamanho, offsetX, offsetY])
+
+  function posicaoMouse(e) {
+    const rect = areaRef.current.getBoundingClientRect()
+    return { x: (e.clientX - rect.left) / zoom, y: (e.clientY - rect.top) / zoom }
+  }
+  function aoMover(e) {
+    if (arrastando === null) return
+    const p = posicaoMouse(e)
+    const hex = pixelParaHex(p.x, p.y)
+    setTokens((prev) => prev.map((t, i) => (i === arrastando ? { ...t, ...hex } : t)))
+  }
+  function adicionarToken(nome) {
+    setTokens((prev) => [...prev, { nome: nome || `Token ${prev.length + 1}`, q: 2 + prev.length, r: 2 }])
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-950/95 flex flex-col">
+      <div className="flex flex-wrap items-center gap-2 p-3 border-b border-slate-700">
+        <h2 className="text-amber-300 font-bold mr-2">Mapa da Mesa (protótipo)</h2>
+        <label className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700 cursor-pointer flex items-center gap-1">
+          <Upload className="w-3.5 h-3.5" /> Imagem do local
+          <input type="file" accept="image/*" className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) setImagem(URL.createObjectURL(f)) }} />
+        </label>
+        <button type="button" onClick={() => setOrientacao(orientacao === 'ponta' ? 'lado' : 'ponta')}
+          className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">
+          Hex: {orientacao === 'ponta' ? 'ponta pra cima' : 'lado pra cima'}
+        </button>
+        <label className="text-xs text-slate-300">Célula
+          <input type="range" min="16" max="90" value={tamanho} onChange={(e) => setTamanho(Number(e.target.value))} className="ml-1 align-middle" />
+        </label>
+        <label className="text-xs text-slate-300">X
+          <input type="range" min="-80" max="80" value={offsetX} onChange={(e) => setOffsetX(Number(e.target.value))} className="ml-1 align-middle" />
+        </label>
+        <label className="text-xs text-slate-300">Y
+          <input type="range" min="-80" max="80" value={offsetY} onChange={(e) => setOffsetY(Number(e.target.value))} className="ml-1 align-middle" />
+        </label>
+        <label className="text-xs text-slate-300">Zoom
+          <input type="range" min="0.4" max="2.5" step="0.1" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="ml-1 align-middle" />
+        </label>
+        <button type="button" onClick={() => adicionarToken()}
+          className="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 flex items-center gap-1">
+          <Plus className="w-3.5 h-3.5" /> Token
+        </button>
+        {fichas.slice(0, 6).map((f) => (
+          <button key={f.id} type="button" onClick={() => adicionarToken(f.nome)}
+            className="text-xs px-2 py-1.5 rounded-lg bg-slate-800 text-slate-200 border border-slate-700">
+            + {f.nome}
+          </button>
+        ))}
+        <button type="button" onClick={aoFechar} className="ml-auto p-1.5 text-slate-300 hover:text-white" title="Fechar mapa">
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-auto" onMouseMove={aoMover} onMouseUp={() => setArrastando(null)}>
+        <div ref={areaRef} className="relative origin-top-left" style={{ width: 1600, height: 1000, transform: `scale(${zoom})` }}>
+          {imagem
+            ? <img src={imagem} alt="Mapa" className="absolute inset-0 w-full h-full object-contain pointer-events-none" draggable={false} />
+            : <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm">Carregue a imagem do local para encaixar o grid</div>}
+          <svg className="absolute inset-0" width="1600" height="1000">
+            {hexes.map((h) => (
+              <polygon key={`${h.q},${h.r}`} points={pontosHex(h.x, h.y)} fill="none" stroke="rgba(251,191,36,0.45)" strokeWidth="1" />
+            ))}
+          </svg>
+          {tokens.map((t, i) => {
+            const c = centro(t.q, t.r)
+            const raio = Math.max(14, tamanho * 0.72)
+            return (
+              <div key={i}
+                onMouseDown={(e) => { e.preventDefault(); setArrastando(i) }}
+                onDoubleClick={() => setTokens((prev) => prev.filter((_, j) => j !== i))}
+                title={`${t.nome} — arraste para mover, clique duplo remove`}
+                className="absolute flex items-center justify-center rounded-full bg-amber-500/90 border-2 border-amber-300 text-slate-950 font-black cursor-grab select-none shadow-lg"
+                style={{ left: c.x - raio, top: c.y - raio, width: raio * 2, height: raio * 2, fontSize: raio * 0.8 }}>
+                {(t.nome || '?').slice(0, 2).toUpperCase()}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+      <p className="text-[11px] text-slate-400 p-2 border-t border-slate-800">
+        Protótipo local: ajuste célula/X/Y até o grid casar com a imagem, arraste os tokens (encaixam no hexágono), clique duplo num token remove. Sincronização entre jogadores entra na próxima fase.
+      </p>
+    </div>
+  )
+}
