@@ -1,1 +1,47 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Alegreya:ital,wght@0,400;0,600;0,800;1,400&display=swap');
 @import "tailwindcss";
+
+@theme {
+  --color-slate-950: #171008;
+  --color-slate-900: #211709;
+  --color-slate-800: #2e2010;
+  --color-slate-700: #42301a;
+  --color-slate-600: #5a4226;
+  --color-slate-500: #7a5f3a;
+  --color-slate-400: #b39a72;
+  --color-slate-300: #d8c49c;
+  --color-slate-200: #ecdcba;
+  --color-slate-100: #f7ecd2;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #d97706;
+  --color-amber-600: #b45309;
+  --font-sans: "Alegreya", Georgia, serif;
+}
+
+body {
+  font-family: "Alegreya", Georgia, serif;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(217, 119, 6, 0.14), transparent 60%),
+    #171008;
+  color: #f7ecd2;
+}
+
+h1, h2, h3 {
+  font-family: "Cinzel", Georgia, serif;
+  letter-spacing: 0.04em;
+}
+
+::selection { background: rgba(217, 119, 6, 0.5); }
+* { scrollbar-width: thin; scrollbar-color: #42301a transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: #42301a; border-radius: 8px; }
+*::-webkit-scrollbar-thumb:hover { background: #d97706; }
+
+button { transition: filter .15s ease, transform .1s ease; }
+button:hover { filter: brightness(1.12); }
+button:active { transform: scale(0.97); }
+input, textarea, select { outline: none; }
+input:focus, textarea:focus, select:focus {
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.55);
+}
