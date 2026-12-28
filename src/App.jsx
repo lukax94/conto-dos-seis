@@ -640,6 +640,7 @@ export default function App() {
               {temaClaro ? '🌙 Escuro' : '☀️ Claro'}
             </button>
 
+            {(ehMestre || fichaAtiva) && (
             <button
               type="button"
               onClick={() => setMostrarMapa(true)}
@@ -648,6 +649,7 @@ export default function App() {
             >
               🗺️ Mapa
             </button>
+            )}
 
             <button
               type="button"
