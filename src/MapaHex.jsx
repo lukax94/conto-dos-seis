@@ -26,6 +26,8 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
   const [arrastando, setArrastando] = useState(null)
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const [movendoMapa, setMovendoMapa] = useState(null)
+  const [criandoMapa, setCriandoMapa] = useState(false)
+  const [nomeNovoMapa, setNomeNovoMapa] = useState('')
   const areaRef = useRef(null)
 
   const SQ3 = Math.sqrt(3)
@@ -105,7 +107,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/95 flex flex-col">
+    <div className="fixed inset-0 z-[100] bg-slate-950 flex flex-col">
       <div className="flex flex-wrap items-center gap-2 p-3 border-b border-slate-700">
         <h2 className="text-amber-300 font-bold mr-2">Mapa da Mesa (protótipo)</h2>
         {mapas.map((m, i) => (
@@ -115,7 +117,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
           </button>
         ))}
         {!somenteLeitura && (
-          <button type="button" onClick={() => { setMapas((prev) => [...prev, { nome: `Mapa ${prev.length + 1}`, imagem: null, orientacao: 'ponta', tamanho: 40, offsetX: 0, offsetY: 0, tokens: [] }]); setMapaAtivo(mapas.length) }}
+          <button type="button" onClick={() => setCriandoMapa(true)}
             className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">
             + Novo mapa
           </button>
@@ -239,6 +241,35 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
           {Object.entries(fichaCompacta.atributos || {}).slice(0, 6).map(([k, v]) => (
             <p key={k} className="flex justify-between"><span className="capitalize">{k}</span><strong>{typeof v === 'object' ? (v?.valor ?? v?.atual ?? '') : v}</strong></p>
           ))}
+        </div>
+      )}
+      {criandoMapa && (
+        <div className="absolute inset-0 z-20 bg-black/70 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl p-5 w-full max-w-sm space-y-3">
+            <h3 className="text-amber-300 font-bold">Novo mapa</h3>
+            <input value={nomeNovoMapa} onChange={(e) => setNomeNovoMapa(e.target.value)} placeholder="Nome do local (ex.: Taverna, Masmorra nível 1)"
+              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100" autoFocus />
+            <div className="flex gap-2 justify-end">
+              <button type="button" onClick={() => setCriandoMapa(false)} className="text-xs font-bold px-3 py-2 rounded-lg bg-slate-800 text-slate-300">Cancelar</button>
+              <button type="button" onClick={() => {
+                const nome = nomeNovoMapa.trim() || `Mapa ${mapas.length + 1}`
+                setMapas((prev) => [...prev, { nome, imagem: null, orientacao: 'ponta', tamanho: 40, offsetX: 0, offsetY: 0, tokens: [] }])
+                setMapaAtivo(mapas.length); setNomeNovoMapa(''); setCriandoMapa(false)
+              }} className="text-xs font-bold px-3 py-2 rounded-lg bg-amber-500 text-slate-950">Criar mapa</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {!somenteLeitura && (
+        <div className="absolute bottom-12 right-3 z-10 bg-slate-900/90 border border-slate-700 rounded-2xl p-3 text-xs text-slate-200 w-56 backdrop-blur max-h-64 overflow-auto">
+          <p className="font-bold text-amber-300 text-sm mb-1">🛡️ Escudo compacto</p>
+          {fichas.slice(0, 10).map((f) => (
+            <p key={f.id} className="flex justify-between gap-2 py-0.5 border-b border-slate-800">
+              <span className="truncate">{f.nome}</span>
+              <span className="text-slate-400 shrink-0">{f.tipo}</span>
+            </p>
+          ))}
+          {emCombate && <p className="text-orange-300 font-bold mt-2">⚔️ Combate ativo</p>}
         </div>
       )}
       <p className="text-[11px] text-slate-400 p-2 border-t border-slate-800">
