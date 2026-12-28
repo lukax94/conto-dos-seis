@@ -168,6 +168,12 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
             }} />
           </label>
         )}
+        {!somenteLeitura && tokens.length > 0 && (
+          <button type="button" onClick={() => { if (window.confirm('Limpar todos os tokens deste mapa?')) setTokens([]) }}
+            className="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-900/60 text-rose-200 border border-rose-700">
+            Limpar tokens
+          </button>
+        )}
         {somenteLeitura && meuPersonagem && !tokens.some((t) => t.fichaId === meuPersonagem.id) && (
           <button type="button" onClick={() => adicionarToken(meuPersonagem.nome, meuPersonagem.id)}
             className="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950">
