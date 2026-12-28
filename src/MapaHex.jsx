@@ -72,8 +72,11 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
     const hex = pixelParaHex(p.x, p.y)
     setTokens((prev) => prev.map((t, i) => (i === arrastando ? { ...t, ...hex } : t)))
   }
-  function adicionarToken(nome) {
-    setTokens((prev) => [...prev, { nome: nome || `Token ${prev.length + 1}`, q: 2 + prev.length, r: 2 }])
+  function adicionarToken(nome, fichaId = null) {
+    setTokens((prev) => {
+      if (fichaId && prev.some((t) => t.fichaId === fichaId)) return prev
+      return [...prev, { nome: nome || `Token ${prev.length + 1}`, fichaId, q: 2 + prev.length, r: 2 }]
+    })
   }
 
   return (
@@ -108,11 +111,17 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
         </button>
         </>)}
         {!somenteLeitura && fichas.slice(0, 6).map((f) => (
-          <button key={f.id} type="button" onClick={() => adicionarToken(f.nome)}
+          <button key={f.id} type="button" onClick={() => adicionarToken(f.nome, f.id)}
             className="text-xs px-2 py-1.5 rounded-lg bg-slate-800 text-slate-200 border border-slate-700">
             + {f.nome}
           </button>
         ))}
+        {somenteLeitura && meuPersonagem && !tokens.some((t) => t.fichaId === meuPersonagem.id) && (
+          <button type="button" onClick={() => adicionarToken(meuPersonagem.nome, meuPersonagem.id)}
+            className="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950">
+            Posicionar {meuPersonagem.nome} no mapa
+          </button>
+        )}
         <button type="button" onClick={aoFechar} className="ml-auto p-1.5 text-slate-300 hover:text-white" title="Fechar mapa">
           <X className="w-5 h-5" />
         </button>
@@ -133,7 +142,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
             const raio = Math.max(14, tamanho * 0.72)
             return (
               <div key={i}
-                onMouseDown={(e) => { if (somenteLeitura && t.nome !== meuPersonagem) return; e.preventDefault(); setArrastando(i) }}
+                onMouseDown={(e) => { if (somenteLeitura && t.fichaId !== meuPersonagem?.id) return; e.preventDefault(); setArrastando(i) }}
                 onDoubleClick={() => { if (!somenteLeitura) setTokens((prev) => prev.filter((_, j) => j !== i)) }}
                 title={`${t.nome} — arraste para mover, clique duplo remove`}
                 className="absolute flex items-center justify-center rounded-full bg-amber-500/90 border-2 border-amber-300 text-slate-950 font-black cursor-grab select-none shadow-lg"
