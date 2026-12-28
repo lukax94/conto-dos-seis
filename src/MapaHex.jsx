@@ -303,7 +303,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
         </div>
       )}
       <button type="button" onClick={() => setGavetaAberta(!gavetaAberta)}
-        className="absolute top-1/2 -translate-y-1/2 right-0 z-20 bg-amber-500 text-slate-950 font-black rounded-l-xl px-2 py-4 text-xs [writing-mode:vertical-rl]">
+        className={`absolute top-1/2 -translate-y-1/2 right-0 z-20 ${gavetaAberta ? 'hidden' : ''}` + "  bg-amber-500 text-slate-950 font-black rounded-l-xl px-2 py-4 text-xs [writing-mode:vertical-rl]">
         {somenteLeitura ? 'Minha ficha' : 'Escudo do Mestre'}
       </button>
       {gavetaAberta && (
