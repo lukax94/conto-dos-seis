@@ -30,6 +30,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
   const [criandoMapa, setCriandoMapa] = useState(false)
   const [gavetaAberta, setGavetaAberta] = useState(false)
   const [sincronizado, setSincronizado] = useState(false)
+  const [erroSync, setErroSync] = useState('')
 
   // Fase 2: carrega mapas/tokens do Supabase e escuta realtime.
   // Se as tabelas ainda não existirem, segue local sem quebrar.
@@ -37,7 +38,8 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
     let ativo = true
     async function carregar() {
       const { data: mapasDb, error } = await supabase.from('mapas_mesa').select('*').order('criado_em')
-      if (error || !ativo) return
+      if (error) { if (ativo) setErroSync(`Leitura: ${error.message}`); return }
+      if (!ativo) return
       const { data: tokensDb } = await supabase.from('tokens_mapa').select('*')
       if (!ativo) return
       if (mapasDb?.length) {
@@ -331,7 +333,8 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
                 const nome = nomeNovoMapa.trim() || `Mapa ${mapas.length + 1}`
                 let novo = { nome, imagem: null, orientacao: 'ponta', tamanho: 40, offsetX: 0, offsetY: 0, tokens: [] }
                 if (sincronizado) {
-                  const { data } = await supabase.from('mapas_mesa').insert({ nome }).select().single()
+                  const { data, error } = await supabase.from('mapas_mesa').insert({ nome }).select().single()
+                  if (error) setErroSync(`Criar mapa: ${error.message}`)
                   if (data) novo = { ...novo, id: data.id }
                 }
                 setMapas((prev) => [...prev, novo])
@@ -354,7 +357,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
         </div>
       )}
       <p className="text-[11px] text-slate-400 p-2 border-t border-slate-800">
-        {sincronizado ? 'Sincronizado com a mesa. ' : 'Modo local (rode supabase/mapa.sql para sincronizar). '}Ajuste célula/X/Y até o grid casar com a imagem, arraste os tokens (encaixam no hexágono), clique duplo num token remove. Sincronização entre jogadores entra na próxima fase.
+        {erroSync ? `Erro de sincronização: ${erroSync} ` : sincronizado ? 'Sincronizado com a mesa. ' : 'Modo local (rode supabase/mapa.sql para sincronizar). '}Ajuste célula/X/Y até o grid casar com a imagem, arraste os tokens (encaixam no hexágono), clique duplo num token remove. Sincronização entre jogadores entra na próxima fase.
       </p>
     </div>
   )
