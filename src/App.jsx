@@ -1374,7 +1374,12 @@ export default function App() {
           />
         )}
 
-        {mostrarMapa && (<MapaHex aoFechar={() => setMostrarMapa(false)} fichas={fichas} somenteLeitura={!ehMestre} meuPersonagem={fichaAtiva ? { id: fichaAtiva.id, nome: fichaAtiva.nome } : null} emCombate={alertaCombate} fichaCompacta={fichaAtiva} />)}
+        {mostrarMapa && (<MapaHex aoFechar={() => setMostrarMapa(false)} fichas={fichas} somenteLeitura={!ehMestre} meuPersonagem={fichaAtiva ? { id: fichaAtiva.id, nome: fichaAtiva.nome } : null} emCombate={alertaCombate} fichaCompacta={fichaAtiva}
+            escudoCompleto={ehMestre ? (
+              <EscudoMestre fichas={fichas} aoAbrirFicha={(ficha) => { setFichaAtiva(ficha); setMostrarMapa(false) }}
+                iniciativasRecebidas={iniciativasRecebidas}
+                onIniciarCombate={dispararInicioCombate} onEncerrarCombate={dispararEncerramentoCombate} />
+            ) : null} />)}
 
         {mostrarManual && (
           <ManualRegras aoFechar={() => setMostrarManual(false)} />

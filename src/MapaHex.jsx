@@ -4,7 +4,7 @@ import { X, Upload, Plus, Trash2 } from 'lucide-react'
 
 // Protótipo de mapa com grid hexagonal (estilo Roll20), estado local.
 // Orientações: 'ponta' (pointy-top) e 'lado' (flat-top).
-export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false, meuPersonagem = null, emCombate = false, fichaCompacta = null }) {
+export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false, meuPersonagem = null, emCombate = false, fichaCompacta = null, escudoCompleto = null }) {
   const [mapas, setMapas] = useState([{ nome: 'Mapa 1', imagem: null, orientacao: 'ponta', tamanho: 40, offsetX: 0, offsetY: 0, tokens: [] }])
   const [mapaAtivo, setMapaAtivo] = useState(0)
   const mapa = mapas[mapaAtivo]
@@ -307,7 +307,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
         {somenteLeitura ? 'Minha ficha' : 'Escudo do Mestre'}
       </button>
       {gavetaAberta && (
-        <div className="absolute top-0 right-0 bottom-0 z-10 w-[min(420px,92vw)] bg-slate-900/97 border-l border-slate-700 p-4 overflow-auto shadow-2xl">
+        <div className="absolute top-0 right-0 bottom-0 z-10 w-[min(640px,95vw)] bg-slate-900/97 border-l border-slate-700 p-4 overflow-auto shadow-2xl">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-amber-300 font-bold">{somenteLeitura ? 'Minha ficha' : 'Escudo do Mestre'}</h3>
             <button type="button" onClick={() => setGavetaAberta(false)} className="text-slate-300 hover:text-white"><X className="w-5 h-5" /></button>
@@ -321,7 +321,8 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
               ))}
             </div>
           )}
-          {!somenteLeitura && (
+          {!somenteLeitura && escudoCompleto}
+          {false && !somenteLeitura && (
             <div className="text-sm text-slate-200 space-y-1">
               {emCombate && <p className="text-orange-300 font-bold">⚔️ Combate ativo</p>}
               {fichas.map((f) => (
