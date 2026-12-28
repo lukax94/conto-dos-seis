@@ -610,6 +610,7 @@ export default function App() {
               {temaClaro ? '🌙 Escuro' : '☀️ Claro'}
             </button>
 
+            {ehMestre && (
             <button
               type="button"
               onClick={() => setMostrarMapa(true)}
@@ -618,6 +619,7 @@ export default function App() {
             >
               🗺️ Mapa
             </button>
+            )}
 
             <button
               type="button"
@@ -1374,7 +1376,7 @@ export default function App() {
           />
         )}
 
-        {mostrarMapa && (<MapaHex aoFechar={() => setMostrarMapa(false)} fichas={fichas} />)}
+        {mostrarMapa && ehMestre && (<MapaHex aoFechar={() => setMostrarMapa(false)} fichas={fichas} />)}
 
         {mostrarManual && (
           <ManualRegras aoFechar={() => setMostrarManual(false)} />
