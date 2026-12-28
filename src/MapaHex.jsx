@@ -3,7 +3,7 @@ import { X, Upload, Plus, Trash2 } from 'lucide-react'
 
 // Protótipo de mapa com grid hexagonal (estilo Roll20), estado local.
 // Orientações: 'ponta' (pointy-top) e 'lado' (flat-top).
-export default function MapaHex({ aoFechar, fichas = [] }) {
+export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false }) {
   const [imagem, setImagem] = useState(null)
   const [orientacao, setOrientacao] = useState('ponta')
   const [tamanho, setTamanho] = useState(40)
@@ -80,11 +80,12 @@ export default function MapaHex({ aoFechar, fichas = [] }) {
     <div className="fixed inset-0 z-50 bg-slate-950/95 flex flex-col">
       <div className="flex flex-wrap items-center gap-2 p-3 border-b border-slate-700">
         <h2 className="text-amber-300 font-bold mr-2">Mapa da Mesa (protótipo)</h2>
-        <label className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700 cursor-pointer flex items-center gap-1">
+        {!somenteLeitura && (<label className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700 cursor-pointer flex items-center gap-1">
           <Upload className="w-3.5 h-3.5" /> Imagem do local
           <input type="file" accept="image/*" className="hidden"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) setImagem(URL.createObjectURL(f)) }} />
-        </label>
+        </label>)}
+        {!somenteLeitura && (<>
         <button type="button" onClick={() => setOrientacao(orientacao === 'ponta' ? 'lado' : 'ponta')}
           className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">
           Hex: {orientacao === 'ponta' ? 'ponta pra cima' : 'lado pra cima'}
@@ -105,7 +106,8 @@ export default function MapaHex({ aoFechar, fichas = [] }) {
           className="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 flex items-center gap-1">
           <Plus className="w-3.5 h-3.5" /> Token
         </button>
-        {fichas.slice(0, 6).map((f) => (
+        </>)}
+        {!somenteLeitura && fichas.slice(0, 6).map((f) => (
           <button key={f.id} type="button" onClick={() => adicionarToken(f.nome)}
             className="text-xs px-2 py-1.5 rounded-lg bg-slate-800 text-slate-200 border border-slate-700">
             + {f.nome}
@@ -131,8 +133,8 @@ export default function MapaHex({ aoFechar, fichas = [] }) {
             const raio = Math.max(14, tamanho * 0.72)
             return (
               <div key={i}
-                onMouseDown={(e) => { e.preventDefault(); setArrastando(i) }}
-                onDoubleClick={() => setTokens((prev) => prev.filter((_, j) => j !== i))}
+                onMouseDown={(e) => { if (somenteLeitura) return; e.preventDefault(); setArrastando(i) }}
+                onDoubleClick={() => { if (!somenteLeitura) setTokens((prev) => prev.filter((_, j) => j !== i)) }}
                 title={`${t.nome} — arraste para mover, clique duplo remove`}
                 className="absolute flex items-center justify-center rounded-full bg-amber-500/90 border-2 border-amber-300 text-slate-950 font-black cursor-grab select-none shadow-lg"
                 style={{ left: c.x - raio, top: c.y - raio, width: raio * 2, height: raio * 2, fontSize: raio * 0.8 }}>
