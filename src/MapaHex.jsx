@@ -164,6 +164,26 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
             {m.nome}
           </button>
         ))}
+        {!somenteLeitura && mapa.id && (
+          <>
+            <button type="button" onClick={async () => {
+              const nome = window.prompt('Nome do mapa', mapa.nome)
+              if (!nome?.trim()) return
+              atualizarMapa({ nome: nome.trim() })
+              if (sincronizado) await supabase.from('mapas_mesa').update({ nome: nome.trim() }).eq('id', mapa.id)
+            }} className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">
+              ✏️ Renomear
+            </button>
+            <button type="button" onClick={async () => {
+              if (!window.confirm(`Excluir o mapa "${mapa.nome}" e seus tokens?`)) return
+              if (sincronizado) await supabase.from('mapas_mesa').delete().eq('id', mapa.id)
+              setMapas((prev) => prev.filter((_, i) => i !== mapaAtivo))
+              setMapaAtivo(0)
+            }} className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-rose-900/60 text-rose-200 border border-rose-700">
+              Excluir mapa
+            </button>
+          </>
+        )}
         {!somenteLeitura && (
           <button type="button" onClick={() => setCriandoMapa(true)}
             className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">
