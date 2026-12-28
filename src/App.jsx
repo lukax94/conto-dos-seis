@@ -1339,8 +1339,16 @@ export default function App() {
 
         {recuperandoSenha && (
           <TelaRedefinicaoSenha
-            aoConcluir={() => setRecuperandoSenha(false)}
-            aoCancelar={() => setRecuperandoSenha(false)}
+            aoConcluir={async () => {
+              // O link de recuperação cria uma sessão; encerra para forçar
+              // o login com a nova senha em vez de cair direto na mesa.
+              setRecuperandoSenha(false)
+              await supabase.auth.signOut()
+            }}
+            aoCancelar={async () => {
+              setRecuperandoSenha(false)
+              await supabase.auth.signOut()
+            }}
           />
         )}
 
