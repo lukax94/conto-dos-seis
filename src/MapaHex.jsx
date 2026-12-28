@@ -142,7 +142,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
         </button>
       </div>
 
-      <div className="flex-1 overflow-auto" onMouseMove={aoMover} onMouseUp={() => setArrastando(null)}>
+      <div className="flex-1 overflow-auto" onPointerMove={aoMover} onPointerUp={() => setArrastando(null)} onPointerLeave={() => setArrastando(null)}>
         <div ref={areaRef} className="relative origin-top-left" style={{ width: 1600, height: 1000, transform: `scale(${zoom})` }}>
           {imagem
             ? <img src={imagem} alt="Mapa" className="absolute inset-0 w-full h-full object-contain pointer-events-none" draggable={false} />
@@ -157,10 +157,10 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
             const raio = Math.max(14, tamanho * 0.72)
             return (
               <div key={i}
-                onMouseDown={(e) => { if (somenteLeitura && t.fichaId !== meuPersonagem?.id) return; e.preventDefault(); setArrastando(i) }}
+                onPointerDown={(e) => { if (somenteLeitura && t.fichaId !== meuPersonagem?.id) return; e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); setArrastando(i) }}
                 onDoubleClick={() => { if (!somenteLeitura) setTokens((prev) => prev.filter((_, j) => j !== i)) }}
                 title={`${t.nome} — arraste para mover, clique duplo remove`}
-                className="absolute flex items-center justify-center rounded-full bg-amber-500/90 border-2 border-amber-300 text-slate-950 font-black cursor-grab select-none shadow-lg"
+                className="absolute flex items-center justify-center rounded-full touch-none bg-amber-500/90 border-2 border-amber-300 text-slate-950 font-black cursor-grab select-none shadow-lg"
                 style={{ left: c.x - raio, top: c.y - raio, width: raio * 2, height: raio * 2, fontSize: raio * 0.8 }}>
                 {t.avatar
                   ? <img src={t.avatar} alt={t.nome} className="w-full h-full object-cover rounded-full pointer-events-none" draggable={false} />
