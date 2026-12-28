@@ -8,8 +8,9 @@ import PainelClasseLevelUp from './PainelClasseLevelUp'
 import PainelSobrevivencia from './PainelSobrevivencia'
 
 // Ficha do jogador para a gaveta do mapa: mesmas abas/componentes da tela da ficha.
-export default function FichaGaveta({ ficha, aoAtualizarFicha }) {
+export default function FichaGaveta({ ficha, aoAtualizarFicha, aoEnviarIniciativa, iniciativaBase = 0 }) {
   const [aba, setAba] = useState('ATRIBUTOS')
+  const [dadoFisico, setDadoFisico] = useState('')
   if (!ficha) return <p className="text-slate-400 text-sm">Abra uma ficha para vê-la aqui.</p>
   const abas = [
     { id: 'ATRIBUTOS', rotulo: 'Atributos' },
@@ -26,6 +27,25 @@ export default function FichaGaveta({ ficha, aoAtualizarFicha }) {
         <p className="font-bold text-amber-300 text-lg">{ficha.nome}</p>
         <p className="text-slate-400 text-sm">{ficha.classe || ''} {ficha.nivel ? `• Nível ${ficha.nivel}` : ''}</p>
       </div>
+      {ficha.tipo === 'JOGADOR' && aoEnviarIniciativa && (
+        <div className="bg-slate-900 border border-amber-500/30 rounded-xl p-3 space-y-2 text-xs">
+          <p className="font-bold text-amber-300">⚔️ Iniciativa (INI {iniciativaBase})</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button"
+              onClick={() => aoEnviarIniciativa(Math.floor(Math.random() * 10) + 1 + iniciativaBase, false)}
+              className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1.5 rounded-lg">
+              🎲 Rolar Iniciativa (1d10)
+            </button>
+            <input type="number" min="1" max="10" placeholder="Dado físico" value={dadoFisico}
+              onChange={(e) => setDadoFisico(e.target.value)}
+              className="w-24 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-bold text-emerald-300" />
+            <button type="button" onClick={() => aoEnviarIniciativa(dadoFisico, true)}
+              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-2.5 py-1.5 rounded-lg">
+              Enviar Físico
+            </button>
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-4 gap-1">
         {abas.map((a) => (
           <button key={a.id} type="button" onClick={() => setAba(a.id)}

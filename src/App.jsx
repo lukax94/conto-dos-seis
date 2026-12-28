@@ -1376,7 +1376,7 @@ export default function App() {
         )}
 
         {mostrarMapa && (<MapaHex aoFechar={() => setMostrarMapa(false)} fichas={fichas} somenteLeitura={!ehMestre} meuPersonagem={fichaAtiva ? { id: fichaAtiva.id, nome: fichaAtiva.nome } : null} emCombate={alertaCombate} fichaCompacta={fichaAtiva}
-            fichaCompleta={fichaAtiva ? <FichaGaveta ficha={fichaAtiva} aoAtualizarFicha={(campos) => setFichaAtiva((prev) => ({ ...prev, ...campos }))} /> : null}
+            fichaCompleta={fichaAtiva ? <FichaGaveta ficha={fichaAtiva} aoAtualizarFicha={(campos) => setFichaAtiva((prev) => ({ ...prev, ...campos }))} aoEnviarIniciativa={enviarIniciativa} iniciativaBase={obterAtributoComPadrao(fichaAtiva, 'iniciativa')} /> : null}
             escudoCompleto={ehMestre ? (
               <EscudoMestre fichas={fichas} aoAbrirFicha={(ficha) => { setFichaAtiva(ficha); setMostrarMapa(false) }}
                 iniciativasRecebidas={iniciativasRecebidas}
