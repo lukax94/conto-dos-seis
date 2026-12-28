@@ -4,7 +4,7 @@ import { X, Upload, Plus, Trash2 } from 'lucide-react'
 
 // Protótipo de mapa com grid hexagonal (estilo Roll20), estado local.
 // Orientações: 'ponta' (pointy-top) e 'lado' (flat-top).
-export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false, meuPersonagem = null, emCombate = false, fichaCompacta = null, escudoCompleto = null, fichaCompleta = null }) {
+export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false, meuPersonagem = null, emCombate = false, fichaCompacta = null, escudoCompleto = null, fichaCompleta = null, feedRolagens = [] }) {
   const [mapas, setMapas] = useState([{ nome: 'Mapa 1', imagem: null, orientacao: 'ponta', tamanho: 40, offsetX: 0, offsetY: 0, tokens: [] }])
   const [mapaAtivo, setMapaAtivo] = useState(0)
   const mapa = mapas[mapaAtivo]
@@ -313,6 +313,19 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
             <button type="button" onClick={() => setGavetaAberta(false)} className="text-slate-300 hover:text-white"><X className="w-5 h-5" /></button>
           </div>
           {somenteLeitura && fichaCompleta}
+          {feedRolagens.length > 0 && (
+            <div className="mt-4 border-t border-slate-800 pt-3">
+              <h4 className="text-amber-300 font-bold text-sm mb-2">🎲 Rolagens da Mesa</h4>
+              <div className="space-y-1.5 text-xs">
+                {feedRolagens.map((r) => (
+                  <p key={r.id} className="bg-slate-800/70 rounded-lg px-2.5 py-1.5 text-slate-200">
+                    <strong>{r.personagem_nome}</strong> — {r.tipo_teste}: dado {r.dado_rolado}
+                    {r.resultado ? <span className="text-amber-300 font-bold"> • {r.resultado}</span> : null}
+                  </p>
+                ))}
+              </div>
+            </div>
+          )}
           {false && somenteLeitura && fichaCompacta && (
             <div className="text-sm text-slate-200 space-y-1">
               <p className="font-bold text-amber-300 text-lg">{fichaCompacta.nome}</p>

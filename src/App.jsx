@@ -1285,7 +1285,7 @@ export default function App() {
                 rolagemDestaque.id ??
                 `${rolagemDestaque.personagem_nome}-${rolagemDestaque.dado_rolado}-${rolagemDestaque.tipo_teste}`
               }
-              className={`fixed bottom-4 right-4 z-50 max-w-sm w-[calc(100vw-2rem)] border-2 rounded-2xl p-3.5 shadow-2xl backdrop-blur-md transition-all duration-300 ${estiloContainer} ${
+              className={`fixed bottom-4 right-4 z-[200] max-w-sm w-[calc(100vw-2rem)] border-2 rounded-2xl p-3.5 shadow-2xl backdrop-blur-md transition-all duration-300 ${estiloContainer} ${
                 ehCritico ? 'ring-2 ring-amber-400/70 critico-pop' : ''
               } ${ehErroCritico ? 'ring-2 ring-red-500/80 critico-shake' : ''}`}
             >
@@ -1405,6 +1405,7 @@ export default function App() {
         )}
 
         {mostrarMapa && (<MapaHex aoFechar={() => setMostrarMapa(false)} fichas={fichas} somenteLeitura={!ehMestre} meuPersonagem={fichaAtiva ? { id: fichaAtiva.id, nome: fichaAtiva.nome } : null} emCombate={alertaCombate} fichaCompacta={fichaAtiva}
+            feedRolagens={rolagens.slice(0, 8)}
             fichaCompleta={fichaAtiva ? <FichaGaveta ficha={fichaAtiva} aoAtualizarFicha={(campos) => setFichaAtiva((prev) => ({ ...prev, ...campos }))} aoEnviarIniciativa={enviarIniciativa} aoRolarAtributo={rolarAtributo} ehMeuTurno={turnoFichaId === fichaAtiva.id} iniciativaBase={obterAtributoComPadrao(fichaAtiva, 'iniciativa')} /> : null}
             escudoCompleto={ehMestre ? (
               <EscudoMestre fichas={fichas} aoAbrirFicha={(ficha) => { setFichaAtiva(ficha); setMostrarMapa(false) }}
