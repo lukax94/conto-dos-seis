@@ -648,7 +648,7 @@ export default function PainelClasseLevelUp({ ficha, aoAtualizarFicha }) {
           <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
-                <h3 className="font-bold text-amber-400 flex items-center gap-2">
+                <h3 className="level-up-glow rounded-xl px-2 py-1 font-bold text-amber-400 flex items-center gap-2">
                   <Sparkles className="w-5 h-5" /> Subir para o Nível {proximoNivel}
                 </h3>
                 {levelUpPorXp && (

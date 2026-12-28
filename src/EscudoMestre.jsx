@@ -1100,7 +1100,7 @@ export default function EscudoMestre({
                             </button>
                           </div>
                           <div className="flex items-center justify-between text-[10px] text-slate-400">
-                            <span>PV: {parte.hpAtual}/{parte.hpMax}</span>
+                            <span className={parte.hpMax && parte.hpAtual / parte.hpMax <= 0.25 && parte.hpAtual > 0 ? 'hp-critical text-red-400 font-bold' : ''}>PV: {parte.hpAtual}/{parte.hpMax}</span>
                             <div className="flex gap-1">
                               <button
                                 type="button"
@@ -1379,7 +1379,7 @@ export default function EscudoMestre({
                   key={c.fichaId}
                   className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs transition ${
                     ehTurnoAtual
-                      ? 'bg-amber-500/15 border-amber-400'
+                      ? 'bg-amber-500/15 border-amber-400 turno-atual'
                       : emCritico
                       ? 'bg-red-950/30 border-red-800/70'
                       : 'bg-slate-950 border-slate-800'
