@@ -84,6 +84,30 @@ function estiloBannerDestaque(resultado) {
 export default function App() {
   const [fichas, setFichas] = useState([])
   const [fichaAtiva, setFichaAtiva] = useState(null)
+  // Persiste a tela atual para F5 recarregar no mesmo lugar
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('conto-tela', JSON.stringify({
+        fichaId: fichaAtiva?.id || null, modoMestre, mostrarMapa, abaAtiva,
+      }))
+    } catch {}
+  }, [fichaAtiva?.id, modoMestre, mostrarMapa, abaAtiva])
+  const restaurouTelaRef = useRef(false)
+  useEffect(() => {
+    if (restaurouTelaRef.current || !fichas.length) return
+    restaurouTelaRef.current = true
+    try {
+      const tela = JSON.parse(sessionStorage.getItem('conto-tela') || 'null')
+      if (!tela) return
+      if (tela.fichaId) {
+        const ficha = fichas.find((f) => f.id === tela.fichaId)
+        if (ficha) setFichaAtiva(ficha)
+      }
+      if (tela.modoMestre) setModoMestre(true)
+      if (tela.mostrarMapa) setMostrarMapa(true)
+      if (tela.abaAtiva) setAbaAtiva(tela.abaAtiva)
+    } catch {}
+  }, [fichas])
   const [rolagens, setRolagens] = useState([])
   const [rolagemDestaque, setRolagemDestaque] = useState(null)
   const [dificuldade, setDificuldade] = useState(0)
