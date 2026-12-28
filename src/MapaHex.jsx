@@ -313,6 +313,16 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
             <button type="button" onClick={() => setGavetaAberta(false)} className="text-slate-300 hover:text-white"><X className="w-5 h-5" /></button>
           </div>
           {somenteLeitura && fichaCompleta}
+          {false && somenteLeitura && fichaCompacta && (
+            <div className="text-sm text-slate-200 space-y-1">
+              <p className="font-bold text-amber-300 text-lg">{fichaCompacta.nome}</p>
+              <p className="text-slate-400">{fichaCompacta.classe || ''} {fichaCompacta.nivel ? `• Nível ${fichaCompacta.nivel}` : ''}</p>
+              {Object.entries(fichaCompacta.atributos || {}).map(([k, v]) => (
+                <p key={k} className="flex justify-between border-b border-slate-800 py-1"><span className="capitalize">{k}</span><strong>{typeof v === 'object' ? (v?.valor ?? v?.atual ?? JSON.stringify(v)) : v}</strong></p>
+              ))}
+            </div>
+          )}
+          {!somenteLeitura && escudoCompleto}
           {feedRolagens.length > 0 && (
             <div className="mt-4 border-t border-slate-800 pt-3">
               <h4 className="text-amber-300 font-bold text-sm mb-2">🎲 Rolagens da Mesa</h4>
@@ -326,16 +336,6 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
               </div>
             </div>
           )}
-          {false && somenteLeitura && fichaCompacta && (
-            <div className="text-sm text-slate-200 space-y-1">
-              <p className="font-bold text-amber-300 text-lg">{fichaCompacta.nome}</p>
-              <p className="text-slate-400">{fichaCompacta.classe || ''} {fichaCompacta.nivel ? `• Nível ${fichaCompacta.nivel}` : ''}</p>
-              {Object.entries(fichaCompacta.atributos || {}).map(([k, v]) => (
-                <p key={k} className="flex justify-between border-b border-slate-800 py-1"><span className="capitalize">{k}</span><strong>{typeof v === 'object' ? (v?.valor ?? v?.atual ?? JSON.stringify(v)) : v}</strong></p>
-              ))}
-            </div>
-          )}
-          {!somenteLeitura && escudoCompleto}
           {false && !somenteLeitura && (
             <div className="text-sm text-slate-200 space-y-1">
               {emCombate && <p className="text-orange-300 font-bold">⚔️ Combate ativo</p>}
