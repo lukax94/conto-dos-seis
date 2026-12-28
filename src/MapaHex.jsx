@@ -116,6 +116,21 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
             + {f.nome}
           </button>
         ))}
+        {meuPersonagem && (
+          <label className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700 cursor-pointer">
+            Avatar de {meuPersonagem.nome}
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (!f) return
+              const url = URL.createObjectURL(f)
+              setTokens((prev) => {
+                const existe = prev.some((t) => t.fichaId === meuPersonagem.id)
+                if (existe) return prev.map((t) => (t.fichaId === meuPersonagem.id ? { ...t, avatar: url } : t))
+                return [...prev, { nome: meuPersonagem.nome, fichaId: meuPersonagem.id, avatar: url, q: 2, r: 2 }]
+              })
+            }} />
+          </label>
+        )}
         {somenteLeitura && meuPersonagem && !tokens.some((t) => t.fichaId === meuPersonagem.id) && (
           <button type="button" onClick={() => adicionarToken(meuPersonagem.nome, meuPersonagem.id)}
             className="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950">
@@ -147,7 +162,9 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
                 title={`${t.nome} — arraste para mover, clique duplo remove`}
                 className="absolute flex items-center justify-center rounded-full bg-amber-500/90 border-2 border-amber-300 text-slate-950 font-black cursor-grab select-none shadow-lg"
                 style={{ left: c.x - raio, top: c.y - raio, width: raio * 2, height: raio * 2, fontSize: raio * 0.8 }}>
-                {(t.nome || '?').slice(0, 2).toUpperCase()}
+                {t.avatar
+                  ? <img src={t.avatar} alt={t.nome} className="w-full h-full object-cover rounded-full pointer-events-none" draggable={false} />
+                  : (t.nome || '?').slice(0, 2).toUpperCase()}
               </div>
             )
           })}
