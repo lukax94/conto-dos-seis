@@ -58,10 +58,15 @@ export default function FichaGaveta({ ficha, aoAtualizarFicha, aoEnviarIniciativ
       {aba === 'ATRIBUTOS' && (
         <div className="space-y-3">
           <div className="text-sm text-slate-200">
-            {Object.entries(ficha.atributos || {}).map(([k, v]) => (
+            {[
+              ['forca', 'Força'], ['destreza', 'Destreza'], ['habilidade', 'Habilidade'],
+              ['vitalidade', 'Vitalidade'], ['resistencia', 'Resistência'], ['inteligencia', 'Inteligência'],
+              ['percepcao', 'Percepção'], ['iniciativa', 'Iniciativa'], ['mira', 'Mira'],
+              ['mana', 'Mana'], ['magia', 'Magia'], ['fe', 'Fé'], ['carisma', 'Carisma'],
+            ].map(([k, rotulo]) => (
               <p key={k} className="flex justify-between border-b border-slate-800 py-1">
-                <span className="capitalize">{k}</span>
-                <strong>{typeof v === 'object' ? (v?.valor ?? v?.atual ?? '') : v}</strong>
+                <span>{rotulo}</span>
+                <strong>{k === 'iniciativa' ? iniciativaBase : (ficha[k] ?? (ficha.tipo === 'CRIATURA' ? 9 : 8))}</strong>
               </p>
             ))}
           </div>
