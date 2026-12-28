@@ -327,9 +327,14 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
               className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100" autoFocus />
             <div className="flex gap-2 justify-end">
               <button type="button" onClick={() => setCriandoMapa(false)} className="text-xs font-bold px-3 py-2 rounded-lg bg-slate-800 text-slate-300">Cancelar</button>
-              <button type="button" onClick={() => {
+              <button type="button" onClick={async () => {
                 const nome = nomeNovoMapa.trim() || `Mapa ${mapas.length + 1}`
-                setMapas((prev) => [...prev, { nome, imagem: null, orientacao: 'ponta', tamanho: 40, offsetX: 0, offsetY: 0, tokens: [] }])
+                let novo = { nome, imagem: null, orientacao: 'ponta', tamanho: 40, offsetX: 0, offsetY: 0, tokens: [] }
+                if (sincronizado) {
+                  const { data } = await supabase.from('mapas_mesa').insert({ nome }).select().single()
+                  if (data) novo = { ...novo, id: data.id }
+                }
+                setMapas((prev) => [...prev, novo])
                 setMapaAtivo(mapas.length); setNomeNovoMapa(''); setCriandoMapa(false)
               }} className="text-xs font-bold px-3 py-2 rounded-lg bg-amber-500 text-slate-950">Criar mapa</button>
             </div>
