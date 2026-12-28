@@ -12,6 +12,8 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
   const [zoom, setZoom] = useState(1)
   const [tokens, setTokens] = useState([])
   const [arrastando, setArrastando] = useState(null)
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const [movendoMapa, setMovendoMapa] = useState(null)
   const areaRef = useRef(null)
 
   const SQ3 = Math.sqrt(3)
@@ -54,7 +56,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
     for (let r = -2; r < 30; r++) {
       for (let q = -2; q < 30; q++) {
         const c = centro(q, r)
-        if (c.x < -80 || c.y < -80 || c.x > 1700 || c.y > 1100) continue
+        if (c.x < -80 || c.y < -80 || c.x > 2500 || c.y > 1700) continue
         lista.push({ q, r, ...c })
       }
     }
@@ -65,6 +67,17 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
   function posicaoMouse(e) {
     const rect = areaRef.current.getBoundingClientRect()
     return { x: (e.clientX - rect.left) / zoom, y: (e.clientY - rect.top) / zoom }
+  }
+  function aoRodar(e) {
+    e.preventDefault()
+    setZoom((z) => Math.min(2.5, Math.max(0.3, z * (e.deltaY < 0 ? 1.12 : 0.89))))
+  }
+  function aoMoverMapa(e) {
+    if (movendoMapa) {
+      setPan({ x: movendoMapa.panX + (e.clientX - movendoMapa.x), y: movendoMapa.panY + (e.clientY - movendoMapa.y) })
+      return
+    }
+    aoMover(e)
   }
   function aoMover(e) {
     if (arrastando === null) return
@@ -142,12 +155,17 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
         </button>
       </div>
 
-      <div className="flex-1 overflow-auto" onPointerMove={aoMover} onPointerUp={() => setArrastando(null)} onPointerLeave={() => setArrastando(null)}>
-        <div ref={areaRef} className="relative origin-top-left" style={{ width: 1600, height: 1000, transform: `scale(${zoom})` }}>
+      <div className="flex-1 overflow-hidden cursor-grab active:cursor-grabbing touch-none"
+        onWheel={aoRodar}
+        onPointerMove={aoMoverMapa}
+        onPointerUp={() => { setArrastando(null); setMovendoMapa(null) }}
+        onPointerLeave={() => { setArrastando(null); setMovendoMapa(null) }}
+        onPointerDown={(e) => { if (e.target === e.currentTarget || e.target.tagName === 'svg' || e.target.tagName === 'polygon' || e.target.tagName === 'IMG') setMovendoMapa({ x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y }) }}>
+        <div ref={areaRef} className="relative origin-top-left" style={{ width: 2400, height: 1600, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
           {imagem
             ? <img src={imagem} alt="Mapa" className="absolute inset-0 w-full h-full object-contain pointer-events-none" draggable={false} />
             : <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm">Carregue a imagem do local para encaixar o grid</div>}
-          <svg className="absolute inset-0" width="1600" height="1000">
+          <svg className="absolute inset-0" width="2400" height="1600">
             {hexes.map((h) => (
               <polygon key={`${h.q},${h.r}`} points={pontosHex(h.x, h.y)} fill="none" stroke="rgba(251,191,36,0.45)" strokeWidth="1" />
             ))}
