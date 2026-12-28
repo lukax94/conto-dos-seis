@@ -102,14 +102,15 @@ export default function App() {
   const [modoMestre, setModoMestre] = useState(false)
   const [abaAtiva, setAbaAtiva] = useState('ATRIBUTOS')
   // Persiste a tela atual para F5 recarregar no mesmo lugar
+  const restaurouTelaRef = useRef(false)
   useEffect(() => {
+    if (!restaurouTelaRef.current) return
     try {
       sessionStorage.setItem('conto-tela', JSON.stringify({
         fichaId: fichaAtiva?.id || null, modoMestre, mostrarMapa, abaAtiva,
       }))
     } catch {}
   }, [fichaAtiva?.id, modoMestre, mostrarMapa, abaAtiva])
-  const restaurouTelaRef = useRef(false)
   useEffect(() => {
     if (restaurouTelaRef.current || !fichas.length) return
     restaurouTelaRef.current = true
