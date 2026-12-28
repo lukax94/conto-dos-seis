@@ -1274,7 +1274,7 @@ export default function App() {
 
                 <div className="flex items-start gap-2 shrink-0">
                   <span
-                    className={`text-lg font-black bg-slate-950/90 border border-slate-700 px-2.5 py-1 rounded-xl ${
+                    className={`dice-rolling inline-block text-lg font-black bg-slate-950/90 border border-slate-700 px-2.5 py-1 rounded-xl ${
                       ehAcaoMagia
                         ? 'text-sky-300 border-sky-500/50'
                         : ehErroCritico
