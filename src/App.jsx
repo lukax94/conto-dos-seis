@@ -84,6 +84,23 @@ function estiloBannerDestaque(resultado) {
 export default function App() {
   const [fichas, setFichas] = useState([])
   const [fichaAtiva, setFichaAtiva] = useState(null)
+  const [rolagens, setRolagens] = useState([])
+  const [rolagemDestaque, setRolagemDestaque] = useState(null)
+  const [dificuldade, setDificuldade] = useState(0)
+  const [novoNome, setNovoNome] = useState('')
+  const [novoTipo, setNovoTipo] = useState('JOGADOR')
+  const [mostrarAssistente, setMostrarAssistente] = useState(false)
+  const [abrirAssistentePericia, setAbrirAssistentePericia] = useState(false)
+  const [abrirAssistenteMagia, setAbrirAssistenteMagia] = useState(false)
+  const [mostrarManual, setMostrarManual] = useState(false)
+  const [mostrarMapa, setMostrarMapa] = useState(false)
+  const [temaClaro, setTemaClaro] = useState(() => localStorage.getItem('conto-tema') === 'claro')
+  useEffect(() => {
+    document.documentElement.classList.toggle('light', temaClaro)
+    localStorage.setItem('conto-tema', temaClaro ? 'claro' : 'escuro')
+  }, [temaClaro])
+  const [modoMestre, setModoMestre] = useState(false)
+  const [abaAtiva, setAbaAtiva] = useState('ATRIBUTOS')
   // Persiste a tela atual para F5 recarregar no mesmo lugar
   useEffect(() => {
     try {
@@ -108,23 +125,6 @@ export default function App() {
       if (tela.abaAtiva) setAbaAtiva(tela.abaAtiva)
     } catch {}
   }, [fichas])
-  const [rolagens, setRolagens] = useState([])
-  const [rolagemDestaque, setRolagemDestaque] = useState(null)
-  const [dificuldade, setDificuldade] = useState(0)
-  const [novoNome, setNovoNome] = useState('')
-  const [novoTipo, setNovoTipo] = useState('JOGADOR')
-  const [mostrarAssistente, setMostrarAssistente] = useState(false)
-  const [abrirAssistentePericia, setAbrirAssistentePericia] = useState(false)
-  const [abrirAssistenteMagia, setAbrirAssistenteMagia] = useState(false)
-  const [mostrarManual, setMostrarManual] = useState(false)
-  const [mostrarMapa, setMostrarMapa] = useState(false)
-  const [temaClaro, setTemaClaro] = useState(() => localStorage.getItem('conto-tema') === 'claro')
-  useEffect(() => {
-    document.documentElement.classList.toggle('light', temaClaro)
-    localStorage.setItem('conto-tema', temaClaro ? 'claro' : 'escuro')
-  }, [temaClaro])
-  const [modoMestre, setModoMestre] = useState(false)
-  const [abaAtiva, setAbaAtiva] = useState('ATRIBUTOS')
   const [feedAberto, setFeedAberto] = useState(true)
   const [alertaCombate, setAlertaCombate] = useState(false)
   const [turnoFichaId, setTurnoFichaId] = useState(null)
