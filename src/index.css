@@ -114,6 +114,18 @@ html.light {
   --color-amber-300: #92400e;
   --color-amber-400: #b45309;
   --color-amber-500: #d97706;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #047857;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0369a1;
+  --color-indigo-300: #4338ca;
+  --color-indigo-400: #4338ca;
+  --color-rose-300: #be123c;
+  --color-rose-400: #be123c;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-orange-200: #9a3412;
+  --color-orange-300: #9a3412;
 }
 html.light body {
   background:
