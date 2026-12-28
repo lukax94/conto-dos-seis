@@ -53,8 +53,8 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
 
   const hexes = useMemo(() => {
     const lista = []
-    for (let r = -2; r < 30; r++) {
-      for (let q = -2; q < 30; q++) {
+    for (let r = -30; r < 60; r++) {
+      for (let q = -30; q < 60; q++) {
         const c = centro(q, r)
         if (c.x < -80 || c.y < -80 || c.x > 2500 || c.y > 1700) continue
         lista.push({ q, r, ...c })
