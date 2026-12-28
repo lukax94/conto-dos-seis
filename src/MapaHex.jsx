@@ -3,7 +3,7 @@ import { X, Upload, Plus, Trash2 } from 'lucide-react'
 
 // Protótipo de mapa com grid hexagonal (estilo Roll20), estado local.
 // Orientações: 'ponta' (pointy-top) e 'lado' (flat-top).
-export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false, meuPersonagem = null }) {
+export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false, meuPersonagem = null, emCombate = false, fichaCompacta = null }) {
   const [mapas, setMapas] = useState([{ nome: 'Mapa 1', imagem: null, orientacao: 'ponta', tamanho: 40, offsetX: 0, offsetY: 0, tokens: [] }])
   const [mapaAtivo, setMapaAtivo] = useState(0)
   const mapa = mapas[mapaAtivo]
@@ -105,7 +105,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/95 flex flex-col">
+    <div className="fixed inset-0 z-50 bg-slate-950/95 flex flex-col relative">
       <div className="flex flex-wrap items-center gap-2 p-3 border-b border-slate-700">
         <h2 className="text-amber-300 font-bold mr-2">Mapa da Mesa (protótipo)</h2>
         {mapas.map((m, i) => (
@@ -227,6 +227,20 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
           })}
         </div>
       </div>
+      {emCombate && (
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-10 bg-orange-500/20 border border-orange-400 text-orange-200 rounded-xl px-4 py-2 text-sm font-bold">
+          ⚔️ Modo de combate ativo
+        </div>
+      )}
+      {fichaCompacta && (
+        <div className="absolute bottom-12 left-3 z-10 bg-slate-900/90 border border-slate-700 rounded-2xl p-3 text-xs text-slate-200 w-52 backdrop-blur">
+          <p className="font-bold text-amber-300 text-sm">{fichaCompacta.nome}</p>
+          <p className="text-slate-400">{fichaCompacta.classe || ''} {fichaCompacta.nivel ? `• Nível ${fichaCompacta.nivel}` : ''}</p>
+          {Object.entries(fichaCompacta.atributos || {}).slice(0, 6).map(([k, v]) => (
+            <p key={k} className="flex justify-between"><span className="capitalize">{k}</span><strong>{typeof v === 'object' ? (v?.valor ?? v?.atual ?? '') : v}</strong></p>
+          ))}
+        </div>
+      )}
       <p className="text-[11px] text-slate-400 p-2 border-t border-slate-800">
         Protótipo local: ajuste célula/X/Y até o grid casar com a imagem, arraste os tokens (encaixam no hexágono), clique duplo num token remove. Sincronização entre jogadores entra na próxima fase.
       </p>
