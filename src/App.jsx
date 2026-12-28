@@ -1374,7 +1374,7 @@ export default function App() {
           />
         )}
 
-        {mostrarMapa && (<MapaHex aoFechar={() => setMostrarMapa(false)} fichas={fichas} somenteLeitura={!ehMestre} />)}
+        {mostrarMapa && (<MapaHex aoFechar={() => setMostrarMapa(false)} fichas={fichas} somenteLeitura={!ehMestre} meuPersonagem={fichaAtiva?.nome || null} />)}
 
         {mostrarManual && (
           <ManualRegras aoFechar={() => setMostrarManual(false)} />

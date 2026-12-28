@@ -3,7 +3,7 @@ import { X, Upload, Plus, Trash2 } from 'lucide-react'
 
 // Protótipo de mapa com grid hexagonal (estilo Roll20), estado local.
 // Orientações: 'ponta' (pointy-top) e 'lado' (flat-top).
-export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false }) {
+export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false, meuPersonagem = null }) {
   const [imagem, setImagem] = useState(null)
   const [orientacao, setOrientacao] = useState('ponta')
   const [tamanho, setTamanho] = useState(40)
@@ -133,7 +133,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false 
             const raio = Math.max(14, tamanho * 0.72)
             return (
               <div key={i}
-                onMouseDown={(e) => { if (somenteLeitura) return; e.preventDefault(); setArrastando(i) }}
+                onMouseDown={(e) => { if (somenteLeitura && t.nome !== meuPersonagem) return; e.preventDefault(); setArrastando(i) }}
                 onDoubleClick={() => { if (!somenteLeitura) setTokens((prev) => prev.filter((_, j) => j !== i)) }}
                 title={`${t.nome} — arraste para mover, clique duplo remove`}
                 className="absolute flex items-center justify-center rounded-full bg-amber-500/90 border-2 border-amber-300 text-slate-950 font-black cursor-grab select-none shadow-lg"
