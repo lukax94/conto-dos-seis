@@ -8,7 +8,7 @@ import PainelClasseLevelUp from './PainelClasseLevelUp'
 import PainelSobrevivencia from './PainelSobrevivencia'
 
 // Ficha do jogador para a gaveta do mapa: mesmas abas/componentes da tela da ficha.
-export default function FichaGaveta({ ficha, aoAtualizarFicha, aoEnviarIniciativa, iniciativaBase = 0, ehMeuTurno = false }) {
+export default function FichaGaveta({ ficha, aoAtualizarFicha, aoEnviarIniciativa, iniciativaBase = 0, ehMeuTurno = false, aoRolarAtributo }) {
   const [aba, setAba] = useState('ATRIBUTOS')
   const [dadoFisico, setDadoFisico] = useState('')
   if (!ficha) return <p className="text-slate-400 text-sm">Abra uma ficha para vê-la aqui.</p>
@@ -64,9 +64,17 @@ export default function FichaGaveta({ ficha, aoAtualizarFicha, aoEnviarIniciativ
               ['percepcao', 'Percepção'], ['iniciativa', 'Iniciativa'], ['mira', 'Mira'],
               ['mana', 'Mana'], ['magia', 'Magia'], ['fe', 'Fé'], ['carisma', 'Carisma'],
             ].map(([k, rotulo]) => (
-              <p key={k} className="flex justify-between border-b border-slate-800 py-1">
+              <p key={k} className="flex justify-between items-center border-b border-slate-800 py-1 gap-2">
                 <span>{rotulo}</span>
-                <strong>{k === 'iniciativa' ? iniciativaBase : (ficha[k] ?? (ficha.tipo === 'CRIATURA' ? 9 : 8))}</strong>
+                <span className="flex items-center gap-2">
+                  <strong>{k === 'iniciativa' ? iniciativaBase : (ficha[k] ?? (ficha.tipo === 'CRIATURA' ? 9 : 8))}</strong>
+                  {aoRolarAtributo && !['vitalidade', 'mana'].includes(k) && (
+                    <button type="button" onClick={() => aoRolarAtributo(k, rotulo)}
+                      className="text-[11px] bg-amber-500/15 hover:bg-amber-500/30 text-amber-400 px-2 py-1 rounded-lg font-semibold">
+                      🎲 Rolar
+                    </button>
+                  )}
+                </span>
               </p>
             ))}
           </div>
