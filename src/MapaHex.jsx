@@ -4,13 +4,25 @@ import { X, Upload, Plus, Trash2 } from 'lucide-react'
 // Protótipo de mapa com grid hexagonal (estilo Roll20), estado local.
 // Orientações: 'ponta' (pointy-top) e 'lado' (flat-top).
 export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false, meuPersonagem = null }) {
-  const [imagem, setImagem] = useState(null)
-  const [orientacao, setOrientacao] = useState('ponta')
-  const [tamanho, setTamanho] = useState(40)
-  const [offsetX, setOffsetX] = useState(0)
-  const [offsetY, setOffsetY] = useState(0)
+  const [mapas, setMapas] = useState([{ nome: 'Mapa 1', imagem: null, orientacao: 'ponta', tamanho: 40, offsetX: 0, offsetY: 0, tokens: [] }])
+  const [mapaAtivo, setMapaAtivo] = useState(0)
+  const mapa = mapas[mapaAtivo]
+  const imagem = mapa.imagem
+  const setImagem = (v) => atualizarMapa({ imagem: v })
+  const orientacao = mapa.orientacao
+  const tamanho = mapa.tamanho
+  const offsetX = mapa.offsetX
+  const offsetY = mapa.offsetY
+  const setOrientacao = (v) => atualizarMapa({ orientacao: v })
+  const setTamanho = (v) => atualizarMapa({ tamanho: v })
+  const setOffsetX = (v) => atualizarMapa({ offsetX: v })
+  const setOffsetY = (v) => atualizarMapa({ offsetY: v })
+  function atualizarMapa(patch) {
+    setMapas((prev) => prev.map((m, i) => (i === mapaAtivo ? { ...m, ...patch } : m)))
+  }
   const [zoom, setZoom] = useState(1)
-  const [tokens, setTokens] = useState([])
+  const tokens = mapa.tokens
+  const setTokens = (fn) => setMapas((prev) => prev.map((m, i) => (i === mapaAtivo ? { ...m, tokens: typeof fn === 'function' ? fn(m.tokens) : fn } : m)))
   const [arrastando, setArrastando] = useState(null)
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const [movendoMapa, setMovendoMapa] = useState(null)
@@ -96,6 +108,18 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
     <div className="fixed inset-0 z-50 bg-slate-950/95 flex flex-col">
       <div className="flex flex-wrap items-center gap-2 p-3 border-b border-slate-700">
         <h2 className="text-amber-300 font-bold mr-2">Mapa da Mesa (protótipo)</h2>
+        {mapas.map((m, i) => (
+          <button key={i} type="button" onClick={() => setMapaAtivo(i)}
+            className={`text-xs font-bold px-2.5 py-1.5 rounded-lg border ${i === mapaAtivo ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-slate-800 text-amber-300 border-slate-700'}`}>
+            {m.nome}
+          </button>
+        ))}
+        {!somenteLeitura && (
+          <button type="button" onClick={() => { setMapas((prev) => [...prev, { nome: `Mapa ${prev.length + 1}`, imagem: null, orientacao: 'ponta', tamanho: 40, offsetX: 0, offsetY: 0, tokens: [] }]); setMapaAtivo(mapas.length) }}
+            className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">
+            + Novo mapa
+          </button>
+        )}
         {!somenteLeitura && (<label className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700 cursor-pointer flex items-center gap-1">
           <Upload className="w-3.5 h-3.5" /> Imagem do local
           <input type="file" accept="image/*" className="hidden"
