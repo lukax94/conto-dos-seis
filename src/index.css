@@ -110,6 +110,10 @@ html.light {
   --color-slate-300: #4a3817;
   --color-slate-200: #382a10;
   --color-slate-100: #2a1f0a;
+  --color-amber-200: #92400e;
+  --color-amber-300: #92400e;
+  --color-amber-400: #b45309;
+  --color-amber-500: #d97706;
 }
 html.light body {
   background:
