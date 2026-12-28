@@ -22,6 +22,7 @@ import AssistentePericia from './AssistentePericia'
 import AssistenteMagia from './AssistenteMagia'
 import ManualRegras from './ManualRegras'
 import MapaHex from './MapaHex'
+import FichaGaveta from './FichaGaveta'
 
 const ATRIBUTOS_TESTAVEIS = [
   { key: 'forca', label: 'Força' },
@@ -1375,6 +1376,7 @@ export default function App() {
         )}
 
         {mostrarMapa && (<MapaHex aoFechar={() => setMostrarMapa(false)} fichas={fichas} somenteLeitura={!ehMestre} meuPersonagem={fichaAtiva ? { id: fichaAtiva.id, nome: fichaAtiva.nome } : null} emCombate={alertaCombate} fichaCompacta={fichaAtiva}
+            fichaCompleta={fichaAtiva ? <FichaGaveta ficha={fichaAtiva} aoAtualizarFicha={(campos) => setFichaAtiva((prev) => ({ ...prev, ...campos }))} /> : null}
             escudoCompleto={ehMestre ? (
               <EscudoMestre fichas={fichas} aoAbrirFicha={(ficha) => { setFichaAtiva(ficha); setMostrarMapa(false) }}
                 iniciativasRecebidas={iniciativasRecebidas}

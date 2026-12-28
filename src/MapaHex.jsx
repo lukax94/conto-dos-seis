@@ -4,7 +4,7 @@ import { X, Upload, Plus, Trash2 } from 'lucide-react'
 
 // Protótipo de mapa com grid hexagonal (estilo Roll20), estado local.
 // Orientações: 'ponta' (pointy-top) e 'lado' (flat-top).
-export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false, meuPersonagem = null, emCombate = false, fichaCompacta = null, escudoCompleto = null }) {
+export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false, meuPersonagem = null, emCombate = false, fichaCompacta = null, escudoCompleto = null, fichaCompleta = null }) {
   const [mapas, setMapas] = useState([{ nome: 'Mapa 1', imagem: null, orientacao: 'ponta', tamanho: 40, offsetX: 0, offsetY: 0, tokens: [] }])
   const [mapaAtivo, setMapaAtivo] = useState(0)
   const mapa = mapas[mapaAtivo]
@@ -312,7 +312,8 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
             <h3 className="text-amber-300 font-bold">{somenteLeitura ? 'Minha ficha' : 'Escudo do Mestre'}</h3>
             <button type="button" onClick={() => setGavetaAberta(false)} className="text-slate-300 hover:text-white"><X className="w-5 h-5" /></button>
           </div>
-          {somenteLeitura && fichaCompacta && (
+          {somenteLeitura && fichaCompleta}
+          {false && somenteLeitura && fichaCompacta && (
             <div className="text-sm text-slate-200 space-y-1">
               <p className="font-bold text-amber-300 text-lg">{fichaCompacta.nome}</p>
               <p className="text-slate-400">{fichaCompacta.classe || ''} {fichaCompacta.nivel ? `• Nível ${fichaCompacta.nivel}` : ''}</p>
