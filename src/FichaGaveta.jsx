@@ -6,6 +6,7 @@ import GrimorioMagias from './GrimorioMagias'
 import PericiasFicha from './PericiasFicha'
 import PainelClasseLevelUp from './PainelClasseLevelUp'
 import PainelSobrevivencia from './PainelSobrevivencia'
+import AvatarFicha from './AvatarFicha'
 
 // Ficha do jogador para a gaveta do mapa: mesmas abas/componentes da tela da ficha.
 export default function FichaGaveta({ ficha, aoAtualizarFicha, aoEnviarIniciativa, iniciativaBase = 0, ehMeuTurno = false, aoRolarAtributo }) {
@@ -24,9 +25,12 @@ export default function FichaGaveta({ ficha, aoAtualizarFicha, aoEnviarIniciativ
   return (
     <div className={`space-y-3 rounded-2xl p-2 ${ehMeuTurno ? 'turno-atual border-2 border-amber-400 bg-amber-500/10' : ''}`}>
       {ehMeuTurno && <p className="text-amber-300 font-black text-center">⚔️ É o seu turno!</p>}
-      <div>
+      <div className="flex items-center gap-3">
+        <AvatarFicha ficha={ficha} aoAtualizarFicha={aoAtualizarFicha} />
+        <div>
         <p className="font-bold text-amber-300 text-lg">{ficha.nome}</p>
         <p className="text-slate-400 text-sm">{ficha.classe || ''} {ficha.nivel ? `• Nível ${ficha.nivel}` : ''}</p>
+        </div>
       </div>
       {ficha.tipo === 'JOGADOR' && aoEnviarIniciativa && (
         <div className="bg-slate-900 border border-amber-500/30 rounded-xl p-3 space-y-2 text-xs">

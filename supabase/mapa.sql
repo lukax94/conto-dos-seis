@@ -54,3 +54,6 @@ create policy "mapas upload logado" on storage.objects
 drop policy if exists "mapas update logado" on storage.objects;
 create policy "mapas update logado" on storage.objects
   for update to authenticated using (bucket_id = 'mapas');
+
+-- Avatar da ficha (personagens e criaturas)
+alter table public.fichas add column if not exists avatar_url text;

@@ -223,21 +223,6 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
             + {f.nome}
           </button>
         ))}
-        {meuPersonagem && (
-          <label className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700 cursor-pointer">
-            Avatar de {meuPersonagem.nome}
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (!f) return
-              const url = URL.createObjectURL(f)
-              setTokens((prev) => {
-                const existe = prev.some((t) => t.fichaId === meuPersonagem.id)
-                if (existe) return prev.map((t) => (t.fichaId === meuPersonagem.id ? { ...t, avatar: url } : t))
-                return [...prev, { nome: meuPersonagem.nome, fichaId: meuPersonagem.id, avatar: url, q: 2, r: 2 }]
-              })
-            }} />
-          </label>
-        )}
         {!somenteLeitura && tokens.length > 0 && (
           <button type="button" onClick={() => { if (window.confirm('Limpar todos os tokens deste mapa?')) setTokens([]) }}
             className="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-900/60 text-rose-200 border border-rose-700">

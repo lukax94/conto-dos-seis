@@ -23,6 +23,7 @@ import AssistenteMagia from './AssistenteMagia'
 import ManualRegras from './ManualRegras'
 import MapaHex from './MapaHex'
 import FichaGaveta from './FichaGaveta'
+import AvatarFicha from './AvatarFicha'
 
 const ATRIBUTOS_TESTAVEIS = [
   { key: 'forca', label: 'Força' },
@@ -871,7 +872,10 @@ export default function App() {
             <div className="bg-slate-900 border border-slate-800 p-3.5 sm:p-4 rounded-xl space-y-3.5 min-w-0">
               <div className="flex flex-wrap justify-between items-start gap-2.5">
                 <div className="min-w-0">
-                  <h2 className="text-xl font-bold truncate">{fichaAtiva.nome}</h2>
+                  <div className="flex items-center gap-3">
+                    <AvatarFicha ficha={fichaAtiva} aoAtualizarFicha={(campos) => setFichaAtiva((prev) => ({ ...prev, ...campos }))} />
+                    <h2 className="text-xl font-bold truncate">{fichaAtiva.nome}</h2>
+                  </div>
                   <p className="text-xs text-slate-400">{fichaAtiva.raca} • {fichaAtiva.classe} • Nível {fichaAtiva.nivel}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1406,7 +1410,7 @@ export default function App() {
           />
         )}
 
-        {mostrarMapa && (<MapaHex aoFechar={() => setMostrarMapa(false)} fichas={fichas} somenteLeitura={!ehMestre} meuPersonagem={fichaAtiva ? { id: fichaAtiva.id, nome: fichaAtiva.nome } : null} emCombate={alertaCombate} fichaCompacta={fichaAtiva}
+        {mostrarMapa && (<MapaHex aoFechar={() => setMostrarMapa(false)} fichas={fichas} somenteLeitura={!ehMestre} meuPersonagem={fichaAtiva ? { id: fichaAtiva.id, nome: fichaAtiva.nome, avatar: fichaAtiva.avatar_url } : null} emCombate={alertaCombate} fichaCompacta={fichaAtiva}
             feedRolagens={rolagens.slice(0, 8)}
             fichaCompleta={fichaAtiva ? <FichaGaveta ficha={fichaAtiva} aoAtualizarFicha={(campos) => setFichaAtiva((prev) => ({ ...prev, ...campos }))} aoEnviarIniciativa={enviarIniciativa} aoRolarAtributo={rolarAtributo} ehMeuTurno={turnoFichaId === fichaAtiva.id} iniciativaBase={obterAtributoComPadrao(fichaAtiva, 'iniciativa')} /> : null}
             escudoCompleto={ehMestre ? (
