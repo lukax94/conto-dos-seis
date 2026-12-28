@@ -97,3 +97,23 @@ section:nth-of-type(3) { animation-delay: 120ms; }
 section:nth-of-type(4) { animation-delay: 180ms; }
 section:nth-of-type(5) { animation-delay: 240ms; }
 section:nth-of-type(6) { animation-delay: 300ms; }
+
+/* Tema claro: mesma paleta em pergaminho claro */
+html.light {
+  --color-slate-950: #f3e5c3;
+  --color-slate-900: #efe0ba;
+  --color-slate-800: #e6d3a3;
+  --color-slate-700: #d3ba82;
+  --color-slate-600: #b89a5e;
+  --color-slate-500: #8a6d3b;
+  --color-slate-400: #6b5327;
+  --color-slate-300: #4a3817;
+  --color-slate-200: #382a10;
+  --color-slate-100: #2a1f0a;
+}
+html.light body {
+  background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(217, 119, 6, 0.18), transparent 60%),
+    #f3e5c3;
+  color: #2a1f0a;
+}

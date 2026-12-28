@@ -91,6 +91,11 @@ export default function App() {
   const [abrirAssistentePericia, setAbrirAssistentePericia] = useState(false)
   const [abrirAssistenteMagia, setAbrirAssistenteMagia] = useState(false)
   const [mostrarManual, setMostrarManual] = useState(false)
+  const [temaClaro, setTemaClaro] = useState(() => localStorage.getItem('conto-tema') === 'claro')
+  useEffect(() => {
+    document.documentElement.classList.toggle('light', temaClaro)
+    localStorage.setItem('conto-tema', temaClaro ? 'claro' : 'escuro')
+  }, [temaClaro])
   const [modoMestre, setModoMestre] = useState(false)
   const [abaAtiva, setAbaAtiva] = useState('ATRIBUTOS')
   const [feedAberto, setFeedAberto] = useState(true)
@@ -593,6 +598,15 @@ export default function App() {
                 {modoMestre ? 'Sair do Escudo' : 'Escudo do Mestre'}
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setTemaClaro(!temaClaro)}
+              className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700"
+              title="Alternar tema claro/escuro"
+            >
+              {temaClaro ? '🌙 Escuro' : '☀️ Claro'}
+            </button>
 
             <button
               type="button"
