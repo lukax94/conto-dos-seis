@@ -168,6 +168,22 @@ export default function App() {
     }
   }, [perfil])
 
+  // Banner local: se o realtime não entregar o INSERT, a rolagem nova
+  // que entra no feed dispara o destaque do mesmo jeito.
+  const ultimaRolagemVistaRef = useRef(null)
+  useEffect(() => {
+    const nova = rolagens[0]
+    if (!nova?.id) return
+    if (ultimaRolagemVistaRef.current === null) {
+      ultimaRolagemVistaRef.current = nova.id
+      return
+    }
+    if (ultimaRolagemVistaRef.current !== nova.id) {
+      ultimaRolagemVistaRef.current = nova.id
+      exibirDestaqueRolagem(nova)
+    }
+  }, [rolagens])
+
   useEffect(() => {
     buscarFichas()
     buscarRolagens()
