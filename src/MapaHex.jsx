@@ -174,6 +174,15 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
             Limpar tokens
           </button>
         )}
+        {!somenteLeitura && tokens.length > 0 && (
+          <button type="button" onClick={() => setTokens((prev) => prev.filter((t) => {
+            const ficha = fichas.find((f) => f.id === t.fichaId)
+            return ficha?.tipo === 'JOGADOR'
+          }))}
+            className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-rose-300 border border-rose-800">
+            Limpar só criaturas
+          </button>
+        )}
         {somenteLeitura && meuPersonagem && !tokens.some((t) => t.fichaId === meuPersonagem.id) && (
           <button type="button" onClick={() => adicionarToken(meuPersonagem.nome, meuPersonagem.id)}
             className="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950">
