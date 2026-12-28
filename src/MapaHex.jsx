@@ -105,7 +105,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/95 flex flex-col relative">
+    <div className="fixed inset-0 z-50 bg-slate-950/95 flex flex-col">
       <div className="flex flex-wrap items-center gap-2 p-3 border-b border-slate-700">
         <h2 className="text-amber-300 font-bold mr-2">Mapa da Mesa (protótipo)</h2>
         {mapas.map((m, i) => (
