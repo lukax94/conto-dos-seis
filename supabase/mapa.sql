@@ -40,3 +40,17 @@ create policy "tokens escrita" on public.tokens_mapa for all to authenticated us
 -- Realtime
 alter publication supabase_realtime add table public.mapas_mesa;
 alter publication supabase_realtime add table public.tokens_mapa;
+
+-- Bucket de imagens dos mapas (criar também pela UI se preferir)
+insert into storage.buckets (id, name, public) values ('mapas', 'mapas', true)
+on conflict (id) do nothing;
+
+drop policy if exists "mapas leitura publica" on storage.objects;
+create policy "mapas leitura publica" on storage.objects
+  for select using (bucket_id = 'mapas');
+drop policy if exists "mapas upload logado" on storage.objects;
+create policy "mapas upload logado" on storage.objects
+  for insert to authenticated with check (bucket_id = 'mapas');
+drop policy if exists "mapas update logado" on storage.objects;
+create policy "mapas update logado" on storage.objects
+  for update to authenticated using (bucket_id = 'mapas');

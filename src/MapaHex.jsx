@@ -75,6 +75,7 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
     }
   }
   const [nomeNovoMapa, setNomeNovoMapa] = useState('')
+  const [imagemNovoMapa, setImagemNovoMapa] = useState(null)
   const areaRef = useRef(null)
 
   const SQ3 = Math.sqrt(3)
@@ -327,18 +328,30 @@ export default function MapaHex({ aoFechar, fichas = [], somenteLeitura = false,
             <h3 className="text-amber-300 font-bold">Novo mapa</h3>
             <input value={nomeNovoMapa} onChange={(e) => setNomeNovoMapa(e.target.value)} placeholder="Nome do local (ex.: Taverna, Masmorra nível 1)"
               className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100" autoFocus />
+            <label className="block text-xs text-slate-300">
+              Imagem do local
+              <input type="file" accept="image/*" className="mt-1 w-full text-xs"
+                onChange={(e) => setImagemNovoMapa(e.target.files?.[0] || null)} />
+            </label>
             <div className="flex gap-2 justify-end">
               <button type="button" onClick={() => setCriandoMapa(false)} className="text-xs font-bold px-3 py-2 rounded-lg bg-slate-800 text-slate-300">Cancelar</button>
               <button type="button" onClick={async () => {
                 const nome = nomeNovoMapa.trim() || `Mapa ${mapas.length + 1}`
                 let novo = { nome, imagem: null, orientacao: 'ponta', tamanho: 40, offsetX: 0, offsetY: 0, tokens: [] }
                 if (sincronizado) {
-                  const { data, error } = await supabase.from('mapas_mesa').insert({ nome }).select().single()
+                  let imagemUrl = null
+                  if (imagemNovoMapa) {
+                    const caminho = `${Date.now()}-${imagemNovoMapa.name}`
+                    const { error: erroUpload } = await supabase.storage.from('mapas').upload(caminho, imagemNovoMapa)
+                    if (erroUpload) setErroSync(`Upload: ${erroUpload.message}`)
+                    else imagemUrl = supabase.storage.from('mapas').getPublicUrl(caminho).data.publicUrl
+                  }
+                  const { data, error } = await supabase.from('mapas_mesa').insert({ nome, imagem_url: imagemUrl }).select().single()
                   if (error) setErroSync(`Criar mapa: ${error.message}`)
-                  if (data) novo = { ...novo, id: data.id }
+                  if (data) novo = { ...novo, id: data.id, imagem: data.imagem_url }
                 }
                 setMapas((prev) => [...prev, novo])
-                setMapaAtivo(mapas.length); setNomeNovoMapa(''); setCriandoMapa(false)
+                setMapaAtivo(mapas.length); setNomeNovoMapa(''); setImagemNovoMapa(null); setCriandoMapa(false)
               }} className="text-xs font-bold px-3 py-2 rounded-lg bg-amber-500 text-slate-950">Criar mapa</button>
             </div>
           </div>
