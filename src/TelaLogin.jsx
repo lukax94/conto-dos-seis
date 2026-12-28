@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { supabase } from './supabaseClient'
-import { Dices, LogIn, UserPlus } from 'lucide-react'
+import { Dices, LogIn, Mail, UserPlus } from 'lucide-react'
 
 export default function TelaLogin() {
   const [modoCadastro, setModoCadastro] = useState(false)
+  const [modoRecuperacao, setModoRecuperacao] = useState(false)
+  const [aviso, setAviso] = useState('')
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
@@ -13,9 +15,19 @@ export default function TelaLogin() {
   async function handleSubmit(e) {
     e.preventDefault()
     setErro('')
+    setAviso('')
     setCarregando(true)
 
-    if (modoCadastro) {
+    if (modoRecuperacao) {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin,
+      })
+      if (error) {
+        setErro('Não foi possível enviar o e-mail: ' + error.message)
+      } else {
+        setAviso('Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha.')
+      }
+    } else if (modoCadastro) {
       const { error } = await supabase.auth.signUp({
         email,
         password: senha,
@@ -40,7 +52,11 @@ export default function TelaLogin() {
           <Dices className="w-10 h-10 text-amber-400 mx-auto" />
           <h1 className="text-2xl font-bold text-amber-400">Conto dos Seis</h1>
           <p className="text-xs text-slate-400">
-            {modoCadastro ? 'Criar conta de Jogador' : 'Entre para acessar a mesa'}
+            {modoRecuperacao
+              ? 'Informe seu e-mail e enviaremos um link para redefinir a senha'
+              : modoCadastro
+                ? 'Criar conta de Jogador'
+                : 'Entre para acessar a mesa'}
           </p>
         </div>
 
@@ -50,7 +66,13 @@ export default function TelaLogin() {
           </div>
         )}
 
-        {modoCadastro && (
+        {aviso && (
+          <div className="text-xs bg-emerald-950/70 border border-emerald-800 text-emerald-300 p-2.5 rounded-lg">
+            {aviso}
+          </div>
+        )}
+
+        {modoCadastro && !modoRecuperacao && (
           <div>
             <label className="text-xs text-slate-400 block mb-1">Seu Nome</label>
             <input
@@ -76,6 +98,7 @@ export default function TelaLogin() {
           />
         </div>
 
+        {!modoRecuperacao && (
         <div>
           <label className="text-xs text-slate-400 block mb-1">Senha</label>
           <input
@@ -89,24 +112,61 @@ export default function TelaLogin() {
           />
         </div>
 
+        )}
+
         <button
           type="submit"
           disabled={carregando}
           className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2 disabled:opacity-50"
         >
-          {modoCadastro ? <UserPlus className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
-          {carregando ? 'Aguarde...' : modoCadastro ? 'Criar Conta' : 'Entrar'}
+          {modoRecuperacao ? (
+            <Mail className="w-4 h-4" />
+          ) : modoCadastro ? (
+            <UserPlus className="w-4 h-4" />
+          ) : (
+            <LogIn className="w-4 h-4" />
+          )}
+          {carregando
+            ? 'Aguarde...'
+            : modoRecuperacao
+              ? 'Enviar link de redefinição'
+              : modoCadastro
+                ? 'Criar Conta'
+                : 'Entrar'}
         </button>
+
+        {!modoCadastro && !modoRecuperacao && (
+          <button
+            type="button"
+            onClick={() => {
+              setModoRecuperacao(true)
+              setErro('')
+              setAviso('')
+            }}
+            className="w-full text-xs text-slate-400 hover:text-amber-400 pt-1"
+          >
+            Esqueci minha senha
+          </button>
+        )}
 
         <button
           type="button"
           onClick={() => {
-            setModoCadastro(!modoCadastro)
+            if (modoRecuperacao) {
+              setModoRecuperacao(false)
+            } else {
+              setModoCadastro(!modoCadastro)
+            }
             setErro('')
+            setAviso('')
           }}
           className="w-full text-xs text-slate-400 hover:text-amber-400 pt-1"
         >
-          {modoCadastro ? 'Já tem conta? Fazer login' : 'Não tem conta? Criar conta de Jogador'}
+          {modoRecuperacao
+            ? 'Voltar para o login'
+            : modoCadastro
+              ? 'Já tem conta? Fazer login'
+              : 'Não tem conta? Criar conta de Jogador'}
         </button>
       </form>
     </div>
